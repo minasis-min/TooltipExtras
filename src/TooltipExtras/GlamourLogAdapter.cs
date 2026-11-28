@@ -75,7 +75,7 @@ internal sealed class GlamourLogAdapter
         lastIpcCalls = 0; refreshes++;
         try
         {
-            if (rawId is 0 or >= 2_000_000) { cache.Set(null); Status = "対象外"; return; }
+            if (rawId is 0 or >= 2_000_000) { cache.Set(null); Status = PluginText.Get("NotApplicable"); return; }
             var id = (uint)(rawId % 500_000);
             var item = data.GetExcelSheet<Item>().GetRow(id);
             BuildIndexIfNeeded();
@@ -93,19 +93,20 @@ internal sealed class GlamourLogAdapter
                     lastIpcCalls++; var d = dresser.InvokeFunc(part);
                     itemResults.Add(new(part, a, d));
                     if (!a && !d) unregistered.Add(part);
-                    states[part] = state = a && d ? "キャビネット／ドレッサー"
-                        : a ? "キャビネット" : d ? "ドレッサー" : "収納未登録／情報未読込";
+                    states[part] = state = a && d ? PluginText.Get("ArmoireAndGlamourDresser")
+                        : a ? PluginText.Get("Armoire") : d ? PluginText.Get("GlamourDresser") : PluginText.Get("NotStoredOrDataUnavailable");
                 }
                 return state;
             }
-            var lines = new List<(string Text, bool Ochre)> { ("このアイテム: " + State(id), false) };
+            var lines = new List<(string Text, bool Ochre)> { (PluginText.Get("ThisItem") + State(id), false) };
             if (matches != null)
             {
                 foreach (var outfit in matches)
                 {
                     lastIpcCalls++; var finished = complete.InvokeFunc(outfit.Id);
                     setResults.Add(new(outfit.Id, finished));
-                    lines.Add(($"セット: {outfit.Name}（{(finished ? "完成" : "未完成／情報未読込")}）", false));
+                    lines.Add((PluginText.Format("OutfitStatus", outfit.Name,
+                        PluginText.Get(finished ? "OutfitComplete" : "OutfitIncomplete")), false));
                     foreach (var part in outfit.Pieces)
                         lines.Add(($"  {data.GetExcelSheet<Item>().GetRow(part).Name.ExtractText()} — {State(part)}", unregistered.Contains(part)));
                 }

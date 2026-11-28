@@ -3,6 +3,8 @@ namespace TooltipExtras;
 public sealed class Settings
 {
     public int Version { get; set; } = 1;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DisplayLanguage { get; set; }
     public bool Enabled { get; set; } = true;
     public bool ExclusiveOutput {get;set;}=true;
     public bool Items { get; set; } = true;
@@ -39,6 +41,7 @@ public sealed class Settings
     public bool Diagnostics { get; set; }
     public void Normalize()
     {
+        DisplayLanguage = PluginText.Normalize(DisplayLanguage);
         UiPreferences ??= new();
         FontSize = Clamp(FontSize, 10, 40, 16); Gap = Clamp(Gap, 0, 80, 4);
         OffsetX = Clamp(OffsetX, -1000, 1000, 0); OffsetY = Clamp(OffsetY, -80, 1000, 0);

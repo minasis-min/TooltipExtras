@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
   <ItemGroup>
-    <Reference Include="MinasisUI"><HintPath>../../vendor/MinasisUI/1.0.10/MinasisUI.dll</HintPath></Reference>
+    <Reference Include="MinasisUI"><HintPath>../../vendor/MinasisUI/1.0.26/MinasisUI.dll</HintPath></Reference>
     <Compile Include="../../src/TooltipExtras/SettingsNavigation.cs" Link="SettingsNavigation.cs" />
+    <Compile Include="../../src/TooltipExtras/PluginText.cs" Link="PluginText.cs" />
+    <EmbeddedResource Include="../../src/TooltipExtras/UiTextJapanese.resx" LogicalName="TooltipExtras.UiTextJapanese.resources" />
+    <EmbeddedResource Include="../../src/TooltipExtras/UiTextEnglish.resx" LogicalName="TooltipExtras.UiTextEnglish.resources" />
     <Compile Include="../../src/TooltipExtras/DesynthesisPresentation.cs" Link="DesynthesisPresentation.cs" />
     <Compile Include="../../src/TooltipExtras/HookConnectionRetry.cs" Link="HookConnectionRetry.cs" />
     <Compile Include="../../src/TooltipExtras/NativeStringSink.cs" Link="NativeStringSink.cs" />

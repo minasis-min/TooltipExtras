@@ -1,0 +1,398 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="ActionDetails" xml:space="preserve">
+    <value>Action details</value>
+  </data>
+  <data name="ActionID" xml:space="preserve">
+    <value>Action ID</value>
+  </data>
+  <data name="AllaganToolsText" xml:space="preserve">
+    <value>Allagan Tools text</value>
+  </data>
+  <data name="AllaganToolsText2" xml:space="preserve">
+    <value>Allagan Tools text: </value>
+  </data>
+  <data name="Armoire" xml:space="preserve">
+    <value>Armoire</value>
+  </data>
+  <data name="ArmoireAndGlamourDresser" xml:space="preserve">
+    <value>Armoire and Glamour Dresser</value>
+  </data>
+  <data name="ClearRecords" xml:space="preserve">
+    <value>Clear Records</value>
+  </data>
+  <data name="CollectAndSave" xml:space="preserve">
+    <value>Collect and Save</value>
+  </data>
+  <data name="CollectDiagnostics" xml:space="preserve">
+    <value>Collect diagnostics</value>
+  </data>
+  <data name="CollectableRewards" xml:space="preserve">
+    <value>Collectable rewards</value>
+  </data>
+  <data name="CollectableTurnInRewards" xml:space="preserve">
+    <value>Collectable turn-in rewards</value>
+  </data>
+  <data name="CouldNotConnectToSharedTooltip" xml:space="preserve">
+    <value>Could not connect to shared tooltip text. See the shared text entry in Debug.</value>
+  </data>
+  <data name="CouldNotRestoreThePriceInsight" xml:space="preserve">
+    <value>Could not restore the Price Insight display. Close and reopen the tooltip.</value>
+  </data>
+  <data name="CouldNotSeparatePriceInsightPrices" xml:space="preserve">
+    <value>Could not separate Price Insight prices. Some prices may remain in the original tooltip or be unavailable. See Debug.</value>
+  </data>
+  <data name="CurrentTooltipCapturedAndRestoredDuring" xml:space="preserve">
+    <value>Current tooltip: captured and restored during callback / </value>
+  </data>
+  <data name="CurrentTooltipSeparatedAtTheTime" xml:space="preserve">
+    <value>Current tooltip: separated at the time of the diagnostic snapshot</value>
+  </data>
+  <data name="CurrentTooltipSeparationNotConfirmedLast" xml:space="preserve">
+    <value>Current tooltip: separation not confirmed / Last operation: </value>
+  </data>
+  <data name="CurrentTooltipSeparationUnconfirmed" xml:space="preserve">
+    <value>Current tooltip: separation unconfirmed / </value>
+  </data>
+  <data name="DailyRoutinesActionFeatures" xml:space="preserve">
+    <value>Daily Routines action features: </value>
+  </data>
+  <data name="DailyRoutinesActions" xml:space="preserve">
+    <value>Daily Routines actions: </value>
+  </data>
+  <data name="DailyRoutinesFeatures" xml:space="preserve">
+    <value>Daily Routines features: </value>
+  </data>
+  <data name="DailyRoutinesText" xml:space="preserve">
+    <value>Daily Routines text</value>
+  </data>
+  <data name="DailyRoutinesTextFields" xml:space="preserve">
+    <value>Daily Routines text fields: </value>
+  </data>
+  <data name="Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="DedicatedPanelInformation" xml:space="preserve">
+    <value>Dedicated panel information</value>
+  </data>
+  <data name="DesynthesisSkill" xml:space="preserve">
+    <value>Desynthesis skill</value>
+  </data>
+  <data name="DetailedFoodAndMedicineStats" xml:space="preserve">
+    <value>Detailed food and medicine stats</value>
+  </data>
+  <data name="Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="DisabledLastOperation" xml:space="preserve">
+    <value>Disabled / Last operation: </value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="DisplayDestinationUnavailable" xml:space="preserve">
+    <value>Display destination unavailable</value>
+  </data>
+  <data name="EnableThisSettingAndReproduceThe" xml:space="preserve">
+    <value>Enable this setting and reproduce the issue. The last 20 entries, up to 1024 characters each, are included in diagnostic JSON. Repeated text is counted once. Turning this off or reloading clears the entries.</value>
+  </data>
+  <data name="EnableTooltipExtras" xml:space="preserve">
+    <value>Enable Tooltip Extras</value>
+  </data>
+  <data name="Enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="EntriesMayIncludeNamesFromTooltips" xml:space="preserve">
+    <value>Entries may include names from tooltips. Check the contents before sharing.</value>
+  </data>
+  <data name="ExtraText" xml:space="preserve">
+    <value>Extra text</value>
+  </data>
+  <data name="Features" xml:space="preserve">
+    <value>Features</value>
+  </data>
+  <data name="Field" xml:space="preserve">
+    <value> / Field {0}</value>
+  </data>
+  <data name="FoodAndMedicine" xml:space="preserve">
+    <value>Food and medicine</value>
+  </data>
+  <data name="GapFromOriginalTooltipPx" xml:space="preserve">
+    <value>Gap from original tooltip (px)</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="GlamourDresser" xml:space="preserve">
+    <value>Glamour Dresser</value>
+  </data>
+  <data name="GlamourName" xml:space="preserve">
+    <value>Glamour name: </value>
+  </data>
+  <data name="GlamourNames" xml:space="preserve">
+    <value>Glamour names</value>
+  </data>
+  <data name="HorizontalOffsetPx" xml:space="preserve">
+    <value>Horizontal offset (px)</value>
+  </data>
+  <data name="IfProcessingStoppedBeforeTheText" xml:space="preserve">
+    <value>If processing stopped before the text was read, only the reason is shown. A captured entry may include the entire original field.</value>
+  </data>
+  <data name="ImagesDedicatedNodesAndOtherPlugins" xml:space="preserve">
+    <value>Images, dedicated nodes and other plugins continue to use the existing separation method.</value>
+  </data>
+  <data name="IncludesMountsMinionsAndOtherActions" xml:space="preserve">
+    <value>Includes mounts, minions and other actions.</value>
+  </data>
+  <data name="ItemAndGlamourNames" xml:space="preserve">
+    <value>Item and glamour names</value>
+  </data>
+  <data name="ItemDetails" xml:space="preserve">
+    <value>Item details</value>
+  </data>
+  <data name="ItemHotkeyHints" xml:space="preserve">
+    <value>Item hotkey hints</value>
+  </data>
+  <data name="ItemID" xml:space="preserve">
+    <value>Item ID</value>
+  </data>
+  <data name="ItemVendorLocationPricesAreUnavailable" xml:space="preserve">
+    <value>Item Vendor Location prices are unavailable and were omitted.</value>
+  </data>
+  <data name="LeaveOffForNormalUse" xml:space="preserve">
+    <value>Leave off for normal use.</value>
+  </data>
+  <data name="Loaded" xml:space="preserve">
+    <value>Loaded</value>
+  </data>
+  <data name="Loaded2" xml:space="preserve">
+    <value>Loaded / </value>
+  </data>
+  <data name="LogosActionSources" xml:space="preserve">
+    <value>Logos action sources</value>
+  </data>
+  <data name="LogosActions" xml:space="preserve">
+    <value>Logos actions</value>
+  </data>
+  <data name="MateriaStats" xml:space="preserve">
+    <value>Materia stats</value>
+  </data>
+  <data name="MateriaTotalsAndBonuses" xml:space="preserve">
+    <value>Materia totals and bonuses</value>
+  </data>
+  <data name="NameColor" xml:space="preserve">
+    <value>Name color: </value>
+  </data>
+  <data name="NoRecords" xml:space="preserve">
+    <value>No records.</value>
+  </data>
+  <data name="NoTooltipVisibleLastOperation" xml:space="preserve">
+    <value>No tooltip visible / Last operation: </value>
+  </data>
+  <data name="NotApplicable" xml:space="preserve">
+    <value>Not applicable</value>
+  </data>
+  <data name="NotLoaded" xml:space="preserve">
+    <value>Not loaded / </value>
+  </data>
+  <data name="NotStoredOrDataUnavailable" xml:space="preserve">
+    <value>Not stored or data unavailable</value>
+  </data>
+  <data name="Occurrences" xml:space="preserve">
+    <value> / {0} occurrences</value>
+  </data>
+  <data name="OpenTooltipExtrasSettingsAndStatus" xml:space="preserve">
+    <value>Open Tooltip Extras settings and status</value>
+  </data>
+  <data name="OrchestrionRollRecipeAndAcquisitionStatus" xml:space="preserve">
+    <value>Orchestrion roll recipe and acquisition status</value>
+  </data>
+  <data name="OutfitSetAcquisitionStatus" xml:space="preserve">
+    <value>Outfit set acquisition status</value>
+  </data>
+  <data name="OutwardOffsetPx" xml:space="preserve">
+    <value>Outward offset (px)</value>
+  </data>
+  <data name="PaintingPreview" xml:space="preserve">
+    <value>Painting preview: </value>
+  </data>
+  <data name="PaintingPreview2" xml:space="preserve">
+    <value>Painting preview</value>
+  </data>
+  <data name="PaintingPreviews" xml:space="preserve">
+    <value>Painting previews</value>
+  </data>
+  <data name="PanelSide" xml:space="preserve">
+    <value>Panel side</value>
+  </data>
+  <data name="PausedAfterAnErrorReloadThe" xml:space="preserve">
+    <value>Paused after an error. Reload the plugin: </value>
+  </data>
+  <data name="Plugins" xml:space="preserve">
+    <value>Plugins</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="PriceInsightSeparationIsPausedBecause" xml:space="preserve">
+    <value>Price Insight separation is paused because compatibility could not be verified. See Debug.</value>
+  </data>
+  <data name="PriceInsightSeparationWasDisabledSee" xml:space="preserve">
+    <value>Price Insight separation was disabled. See Debug.</value>
+  </data>
+  <data name="PriceSeparation" xml:space="preserve">
+    <value>Price separation</value>
+  </data>
+  <data name="PriceSeparationSuspended" xml:space="preserve">
+    <value>Price separation suspended / </value>
+  </data>
+  <data name="RandomRewardItemAcquisitionStatus" xml:space="preserve">
+    <value>Random reward item acquisition status</value>
+  </data>
+  <data name="RandomRewardItems" xml:space="preserve">
+    <value>Random reward items</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Reason: </value>
+  </data>
+  <data name="ReconnectingTooltipSourcesIfDetailsRemain" xml:space="preserve">
+    <value>Reconnecting tooltip sources. If details remain in the original tooltip, see Debug.</value>
+  </data>
+  <data name="RecordTextThatCouldNotBe" xml:space="preserve">
+    <value>Record text that could not be separated</value>
+  </data>
+  <data name="SaveDiagnostics" xml:space="preserve">
+    <value>Save Diagnostics</value>
+  </data>
+  <data name="SeparationSuspended" xml:space="preserve">
+    <value>Separation suspended / </value>
+  </data>
+  <data name="SeparationSuspendedNotLoaded" xml:space="preserve">
+    <value>Separation suspended / Not loaded / </value>
+  </data>
+  <data name="SettingsPath" xml:space="preserve">
+    <value>Settings path: </value>
+  </data>
+  <data name="SharedPanel" xml:space="preserve">
+    <value>Shared panel: </value>
+  </data>
+  <data name="SharedTextCapture" xml:space="preserve">
+    <value>Shared text capture: </value>
+  </data>
+  <data name="ShowSourcePluginNames" xml:space="preserve">
+    <value>Show source plugin names</value>
+  </data>
+  <data name="ShowSupportedDetailsOnlyInTooltip" xml:space="preserve">
+    <value>Show supported details only in Tooltip Extras</value>
+  </data>
+  <data name="ShowsExtraInformationWhenYouHover" xml:space="preserve">
+    <value>Shows extra information when you hover over an item.</value>
+  </data>
+  <data name="ShowsTheSourcePluginNameAbove" xml:space="preserve">
+    <value>Shows the source plugin name above each section.</value>
+  </data>
+  <data name="ShowsVendorMarketDesynthesisAndID" xml:space="preserve">
+    <value>Shows vendor, market, desynthesis and ID details. Enable the corresponding features in the source plugins as well.</value>
+  </data>
+  <data name="SimpleTweaksActionID" xml:space="preserve">
+    <value>Simple Tweaks action ID: </value>
+  </data>
+  <data name="SimpleTweaksItemID" xml:space="preserve">
+    <value>Simple Tweaks item ID: </value>
+  </data>
+  <data name="SimpleTweaksRegistration" xml:space="preserve">
+    <value>Simple Tweaks registration: </value>
+  </data>
+  <data name="SimpleTweaksText" xml:space="preserve">
+    <value>Simple Tweaks text: </value>
+  </data>
+  <data name="SomeAllaganToolsDetailsAreUnavailable" xml:space="preserve">
+    <value>Some Allagan Tools details are unavailable and were omitted.</value>
+  </data>
+  <data name="SomeDailyRoutinesDetailsAreUnavailable" xml:space="preserve">
+    <value>Some Daily Routines details are unavailable and were omitted.</value>
+  </data>
+  <data name="SomeFeaturesCouldNotConnectTo" xml:space="preserve">
+    <value>Some features could not connect to the Tooltip Extras panel. Their text may still appear in the original tooltip. See Debug.</value>
+  </data>
+  <data name="SomeSimpleTweaksDetailsAreUnavailable" xml:space="preserve">
+    <value>Some Simple Tweaks details are unavailable and were omitted.</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="StorageStatus" xml:space="preserve">
+    <value>Storage status</value>
+  </data>
+  <data name="SupportedTextFromDailyRoutinesAllagan" xml:space="preserve">
+    <value>Supported text from Daily Routines, Allagan Tools, Item Vendor Location and Simple Tweaks is omitted if it cannot be captured. Disable Tooltip Extras to return to the original plugin displays.</value>
+  </data>
+  <data name="SuppressedBeforeWritingDailyRoutinesAllagan" xml:space="preserve">
+    <value>Suppressed before writing: Daily Routines {0} / Allagan Tools {1} / Simple Tweaks {2}</value>
+  </data>
+  <data name="TextSizePx" xml:space="preserve">
+    <value>Text size (px)</value>
+  </data>
+  <data name="TextThatCouldNotBeSeparated" xml:space="preserve">
+    <value>Text that could not be separated</value>
+  </data>
+  <data name="TextUnavailable" xml:space="preserve">
+    <value>(Text unavailable)</value>
+  </data>
+  <data name="TheExtraInformationPanelCouldNot" xml:space="preserve">
+    <value>The extra information panel could not be displayed. Separated content will stay hidden from the original tooltip.</value>
+  </data>
+  <data name="TheMostRecentDiagnosticJSONFiles" xml:space="preserve">
+    <value>The 10 most recent diagnostic JSON files are retained. Older files are removed after saving.</value>
+  </data>
+  <data name="ThisItem" xml:space="preserve">
+    <value>This item: </value>
+  </data>
+  <data name="TooltipExtrasOnlyOutput" xml:space="preserve">
+    <value>Tooltip Extras-only output: </value>
+  </data>
+  <data name="TurnsAllExtraInformationPanelsOn" xml:space="preserve">
+    <value>Turns all extra information panels on or off.</value>
+  </data>
+  <data name="UnlockPreview" xml:space="preserve">
+    <value>Unlock preview: </value>
+  </data>
+  <data name="UnlockPreview2" xml:space="preserve">
+    <value>Unlock preview</value>
+  </data>
+  <data name="UnlockableItemPreviews" xml:space="preserve">
+    <value>Unlockable item previews</value>
+  </data>
+  <data name="UnseparatedText" xml:space="preserve">
+    <value>Unseparated Text</value>
+  </data>
+  <data name="VendorInformation" xml:space="preserve">
+    <value>Vendor information</value>
+  </data>
+  <data name="VendorInformationSuspended" xml:space="preserve">
+    <value>Vendor information suspended / </value>
+  </data>
+  <data name="WaitingForTheGameUI" xml:space="preserve">
+    <value>Waiting for the game UI</value>
+  </data>
+  <data name="OutfitStatus" xml:space="preserve"><value>Set: {0} ({1})</value></data>
+  <data name="OutfitComplete" xml:space="preserve"><value>Complete</value></data>
+  <data name="OutfitIncomplete" xml:space="preserve"><value>Incomplete or data unavailable</value></data>
+  <data name="Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="NotLoadedLabel" xml:space="preserve"><value>Not loaded</value></data>
+</root>

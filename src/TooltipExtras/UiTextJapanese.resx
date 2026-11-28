@@ -1,0 +1,398 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Language" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="ActionDetails" xml:space="preserve">
+    <value>アクションの追加情報</value>
+  </data>
+  <data name="ActionID" xml:space="preserve">
+    <value>アクションID</value>
+  </data>
+  <data name="AllaganToolsText" xml:space="preserve">
+    <value>AT中継</value>
+  </data>
+  <data name="AllaganToolsText2" xml:space="preserve">
+    <value>AT中継: </value>
+  </data>
+  <data name="Armoire" xml:space="preserve">
+    <value>キャビネット</value>
+  </data>
+  <data name="ArmoireAndGlamourDresser" xml:space="preserve">
+    <value>キャビネット／ドレッサー</value>
+  </data>
+  <data name="ClearRecords" xml:space="preserve">
+    <value>記録を消去</value>
+  </data>
+  <data name="CollectAndSave" xml:space="preserve">
+    <value>収集・保存</value>
+  </data>
+  <data name="CollectDiagnostics" xml:space="preserve">
+    <value>診断を収集</value>
+  </data>
+  <data name="CollectableRewards" xml:space="preserve">
+    <value>収集品報酬</value>
+  </data>
+  <data name="CollectableTurnInRewards" xml:space="preserve">
+    <value>収集品の納品報酬</value>
+  </data>
+  <data name="CouldNotConnectToSharedTooltip" xml:space="preserve">
+    <value>共通の文字列中継に接続できません。Debug / 診断の「共通文字列中継」を確認してください。</value>
+  </data>
+  <data name="CouldNotRestoreThePriceInsight" xml:space="preserve">
+    <value>Price Insightの表示を元に戻せませんでした。ツールチップを閉じて表示し直してください。</value>
+  </data>
+  <data name="CouldNotSeparatePriceInsightPrices" xml:space="preserve">
+    <value>Price Insightの価格情報を分離できません。追加表示が残る、または取得済みの価格情報を表示できない場合があります。Debug / 診断を確認してください。</value>
+  </data>
+  <data name="CurrentTooltipCapturedAndRestoredDuring" xml:space="preserve">
+    <value>現在の対象: 取得・復元済み（コールバック時点） / </value>
+  </data>
+  <data name="CurrentTooltipSeparatedAtTheTime" xml:space="preserve">
+    <value>現在の対象: 分離成立（診断更新時点）</value>
+  </data>
+  <data name="CurrentTooltipSeparationNotConfirmedLast" xml:space="preserve">
+    <value>現在の対象: 分離未成立 / 最終処理: </value>
+  </data>
+  <data name="CurrentTooltipSeparationUnconfirmed" xml:space="preserve">
+    <value>現在の対象: 分離未確認 / </value>
+  </data>
+  <data name="DailyRoutinesActionFeatures" xml:space="preserve">
+    <value>DRアクションの機能別判定: </value>
+  </data>
+  <data name="DailyRoutinesActions" xml:space="preserve">
+    <value>Daily Routines アクション: </value>
+  </data>
+  <data name="DailyRoutinesFeatures" xml:space="preserve">
+    <value>DRの機能別判定: </value>
+  </data>
+  <data name="DailyRoutinesText" xml:space="preserve">
+    <value>DR中継</value>
+  </data>
+  <data name="DailyRoutinesTextFields" xml:space="preserve">
+    <value>DRの追記欄: </value>
+  </data>
+  <data name="Debug" xml:space="preserve">
+    <value>Debug / 診断</value>
+  </data>
+  <data name="DedicatedPanelInformation" xml:space="preserve">
+    <value>専用追加情報</value>
+  </data>
+  <data name="DesynthesisSkill" xml:space="preserve">
+    <value>分解スキル</value>
+  </data>
+  <data name="DetailedFoodAndMedicineStats" xml:space="preserve">
+    <value>食事・薬品の詳細ステータス</value>
+  </data>
+  <data name="Details" xml:space="preserve">
+    <value>個別情報</value>
+  </data>
+  <data name="DisabledLastOperation" xml:space="preserve">
+    <value>無効 / 最終処理: </value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>表示</value>
+  </data>
+  <data name="DisplayDestinationUnavailable" xml:space="preserve">
+    <value>表示先を利用できません</value>
+  </data>
+  <data name="EnableThisSettingAndReproduceThe" xml:space="preserve">
+    <value>ONにしてから再現してください。直近20件、各1024文字まで記録し、診断JSONにも含めます。同じ内容は1件にまとめ、発生回数を表示します。OFFまたは再ロードで消去します。</value>
+  </data>
+  <data name="EnableTooltipExtras" xml:space="preserve">
+    <value>機能を有効にする</value>
+  </data>
+  <data name="Enabled" xml:space="preserve">
+    <value>有効</value>
+  </data>
+  <data name="EntriesMayIncludeNamesFromTooltips" xml:space="preserve">
+    <value>ツールチップ内の名前なども記録される場合があります。共有前に内容を確認してください。</value>
+  </data>
+  <data name="ExtraText" xml:space="preserve">
+    <value>文字追記</value>
+  </data>
+  <data name="Features" xml:space="preserve">
+    <value>有効機能</value>
+  </data>
+  <data name="Field" xml:space="preserve">
+    <value> / 欄 {0}</value>
+  </data>
+  <data name="FoodAndMedicine" xml:space="preserve">
+    <value>食事・薬品</value>
+  </data>
+  <data name="GapFromOriginalTooltipPx" xml:space="preserve">
+    <value>元ツールチップとの間隔 (px)</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>基本</value>
+  </data>
+  <data name="GlamourDresser" xml:space="preserve">
+    <value>ドレッサー</value>
+  </data>
+  <data name="GlamourName" xml:space="preserve">
+    <value>ミラプリ名: </value>
+  </data>
+  <data name="GlamourNames" xml:space="preserve">
+    <value>ミラプリ名</value>
+  </data>
+  <data name="HorizontalOffsetPx" xml:space="preserve">
+    <value>横位置の調整 (px)</value>
+  </data>
+  <data name="IfProcessingStoppedBeforeTheText" xml:space="preserve">
+    <value>文字列を取得する前に処理を止めた場合は理由だけを表示します。表示内容は元の欄全体を含む場合があります。</value>
+  </data>
+  <data name="ImagesDedicatedNodesAndOtherPlugins" xml:space="preserve">
+    <value>画像・専用ノード・その他のプラグインは従来の分離方法を使用します。</value>
+  </data>
+  <data name="IncludesMountsMinionsAndOtherActions" xml:space="preserve">
+    <value>マウント・ミニオンなどの追加情報です。</value>
+  </data>
+  <data name="ItemAndGlamourNames" xml:space="preserve">
+    <value>アイテム名・ミラプリ名</value>
+  </data>
+  <data name="ItemDetails" xml:space="preserve">
+    <value>アイテムの追加情報</value>
+  </data>
+  <data name="ItemHotkeyHints" xml:space="preserve">
+    <value>アイテム操作のヒント</value>
+  </data>
+  <data name="ItemID" xml:space="preserve">
+    <value>アイテムID</value>
+  </data>
+  <data name="ItemVendorLocationPricesAreUnavailable" xml:space="preserve">
+    <value>Item Vendor Locationの販売情報を取得できないため、追記を保留しました。</value>
+  </data>
+  <data name="LeaveOffForNormalUse" xml:space="preserve">
+    <value>通常利用ではOFF推奨です。</value>
+  </data>
+  <data name="Loaded" xml:space="preserve">
+    <value>ロード検出</value>
+  </data>
+  <data name="Loaded2" xml:space="preserve">
+    <value>ロード検出 / </value>
+  </data>
+  <data name="LogosActionSources" xml:space="preserve">
+    <value>ロゴスアクションの入手情報</value>
+  </data>
+  <data name="LogosActions" xml:space="preserve">
+    <value>ロゴスアクション</value>
+  </data>
+  <data name="MateriaStats" xml:space="preserve">
+    <value>マテリア能力値</value>
+  </data>
+  <data name="MateriaTotalsAndBonuses" xml:space="preserve">
+    <value>マテリアの合計・増分</value>
+  </data>
+  <data name="NameColor" xml:space="preserve">
+    <value>名前の色: </value>
+  </data>
+  <data name="NoRecords" xml:space="preserve">
+    <value>記録はありません。</value>
+  </data>
+  <data name="NoTooltipVisibleLastOperation" xml:space="preserve">
+    <value>対象未表示 / 最終処理: </value>
+  </data>
+  <data name="NotApplicable" xml:space="preserve">
+    <value>対象外</value>
+  </data>
+  <data name="NotLoaded" xml:space="preserve">
+    <value>未ロード / </value>
+  </data>
+  <data name="NotStoredOrDataUnavailable" xml:space="preserve">
+    <value>収納未登録／情報未読込</value>
+  </data>
+  <data name="Occurrences" xml:space="preserve">
+    <value> / {0}回</value>
+  </data>
+  <data name="OpenTooltipExtrasSettingsAndStatus" xml:space="preserve">
+    <value>Tooltip Extras 設定・対応状態</value>
+  </data>
+  <data name="OrchestrionRollRecipeAndAcquisitionStatus" xml:space="preserve">
+    <value>譜面の製作先・取得状況</value>
+  </data>
+  <data name="OutfitSetAcquisitionStatus" xml:space="preserve">
+    <value>衣装セットの取得状況</value>
+  </data>
+  <data name="OutwardOffsetPx" xml:space="preserve">
+    <value>外側への位置調整 (px)</value>
+  </data>
+  <data name="PaintingPreview" xml:space="preserve">
+    <value>絵画画像: </value>
+  </data>
+  <data name="PaintingPreview2" xml:space="preserve">
+    <value>絵画画像</value>
+  </data>
+  <data name="PaintingPreviews" xml:space="preserve">
+    <value>絵画プレビュー</value>
+  </data>
+  <data name="PanelSide" xml:space="preserve">
+    <value>表示側</value>
+  </data>
+  <data name="PausedAfterAnErrorReloadThe" xml:space="preserve">
+    <value>例外により停止しています。再ロードが必要です: </value>
+  </data>
+  <data name="Plugins" xml:space="preserve">
+    <value>プラグイン</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>プレビュー</value>
+  </data>
+  <data name="PriceInsightSeparationIsPausedBecause" xml:space="preserve">
+    <value>Price Insightの価格表示との互換性を確認できないため、分離を停止しています。Debug / 診断を確認してください。</value>
+  </data>
+  <data name="PriceInsightSeparationWasDisabledSee" xml:space="preserve">
+    <value>Price Insightの価格情報の分離を停止しました。Debug / 診断を確認してください。</value>
+  </data>
+  <data name="PriceSeparation" xml:space="preserve">
+    <value>価格分離</value>
+  </data>
+  <data name="PriceSeparationSuspended" xml:space="preserve">
+    <value>価格分離だけ停止 / </value>
+  </data>
+  <data name="RandomRewardItemAcquisitionStatus" xml:space="preserve">
+    <value>ランダム報酬アイテムの取得状況</value>
+  </data>
+  <data name="RandomRewardItems" xml:space="preserve">
+    <value>ランダム報酬アイテム</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>理由: </value>
+  </data>
+  <data name="ReconnectingTooltipSourcesIfDetailsRemain" xml:space="preserve">
+    <value>追加情報の接続を再試行しています。元の追記が残る場合はDebug / 診断を確認してください。</value>
+  </data>
+  <data name="RecordTextThatCouldNotBe" xml:space="preserve">
+    <value>未分離の文字列を記録</value>
+  </data>
+  <data name="SaveDiagnostics" xml:space="preserve">
+    <value>診断を保存</value>
+  </data>
+  <data name="SeparationSuspended" xml:space="preserve">
+    <value>分離停止 / </value>
+  </data>
+  <data name="SeparationSuspendedNotLoaded" xml:space="preserve">
+    <value>分離停止 / 未ロード / </value>
+  </data>
+  <data name="SettingsPath" xml:space="preserve">
+    <value>設定保存先: </value>
+  </data>
+  <data name="SharedPanel" xml:space="preserve">
+    <value>共通パネル: </value>
+  </data>
+  <data name="SharedTextCapture" xml:space="preserve">
+    <value>共通文字列中継: </value>
+  </data>
+  <data name="ShowSourcePluginNames" xml:space="preserve">
+    <value>引用元プラグイン名を表示</value>
+  </data>
+  <data name="ShowSupportedDetailsOnlyInTooltip" xml:space="preserve">
+    <value>対応する追加情報をTEだけに表示</value>
+  </data>
+  <data name="ShowsExtraInformationWhenYouHover" xml:space="preserve">
+    <value>アイテムにカーソルを合わせたときの追加情報です。</value>
+  </data>
+  <data name="ShowsTheSourcePluginNameAbove" xml:space="preserve">
+    <value>追加情報の上に引用元の名前を表示します。</value>
+  </data>
+  <data name="ShowsVendorMarketDesynthesisAndID" xml:space="preserve">
+    <value>商店・マーケット・分解・IDなどの追加情報を表示します。元の機能も有効にしてください。</value>
+  </data>
+  <data name="SimpleTweaksActionID" xml:space="preserve">
+    <value>SimpleアクションID: </value>
+  </data>
+  <data name="SimpleTweaksItemID" xml:space="preserve">
+    <value>SimpleアイテムID: </value>
+  </data>
+  <data name="SimpleTweaksRegistration" xml:space="preserve">
+    <value>Simple登録: </value>
+  </data>
+  <data name="SimpleTweaksText" xml:space="preserve">
+    <value>Simple文字中継: </value>
+  </data>
+  <data name="SomeAllaganToolsDetailsAreUnavailable" xml:space="preserve">
+    <value>Allagan Toolsの一部の追加情報を取得できないため、追記を保留しました。</value>
+  </data>
+  <data name="SomeDailyRoutinesDetailsAreUnavailable" xml:space="preserve">
+    <value>Daily Routinesの一部の追加情報を取得できないため、追記を保留しました。</value>
+  </data>
+  <data name="SomeFeaturesCouldNotConnectTo" xml:space="preserve">
+    <value>TE専用の出力へ接続できない機能があります。元ツールチップに追加情報が残る可能性があります。Debug / 診断を確認してください。</value>
+  </data>
+  <data name="SomeSimpleTweaksDetailsAreUnavailable" xml:space="preserve">
+    <value>Simple Tweaksの一部の追加情報を取得できないため、追記を保留しました。</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>状態</value>
+  </data>
+  <data name="StorageStatus" xml:space="preserve">
+    <value>収納情報</value>
+  </data>
+  <data name="SupportedTextFromDailyRoutinesAllagan" xml:space="preserve">
+    <value>DR・AT・Item Vendor Location・Simple Tweaksの対応する文字情報は、取得できない場合も元へ戻さず追記を保留します。TEを無効にすると元プラグインの表示に戻ります。</value>
+  </data>
+  <data name="SuppressedBeforeWritingDailyRoutinesAllagan" xml:space="preserve">
+    <value>書込み前の分離: DR {0} / AT {1} / Simple {2}</value>
+  </data>
+  <data name="TextSizePx" xml:space="preserve">
+    <value>文字サイズ (px)</value>
+  </data>
+  <data name="TextThatCouldNotBeSeparated" xml:space="preserve">
+    <value>分離できなかった文字列</value>
+  </data>
+  <data name="TextUnavailable" xml:space="preserve">
+    <value>（文字列未取得）</value>
+  </data>
+  <data name="TheExtraInformationPanelCouldNot" xml:space="preserve">
+    <value>追加情報パネルを表示できません。分離済みの情報は元ツールチップへ戻しません。</value>
+  </data>
+  <data name="TheMostRecentDiagnosticJSONFiles" xml:space="preserve">
+    <value>診断JSONは直近10ファイルを保持します。保存後、古い診断ファイルを自動で削除します。</value>
+  </data>
+  <data name="ThisItem" xml:space="preserve">
+    <value>このアイテム: </value>
+  </data>
+  <data name="TooltipExtrasOnlyOutput" xml:space="preserve">
+    <value>TE専用の出力: </value>
+  </data>
+  <data name="TurnsAllExtraInformationPanelsOn" xml:space="preserve">
+    <value>追加情報パネルをまとめてON／OFFします。</value>
+  </data>
+  <data name="UnlockPreview" xml:space="preserve">
+    <value>アンロック画像: </value>
+  </data>
+  <data name="UnlockPreview2" xml:space="preserve">
+    <value>アンロック画像</value>
+  </data>
+  <data name="UnlockableItemPreviews" xml:space="preserve">
+    <value>アンロック可能アイテムのプレビュー</value>
+  </data>
+  <data name="UnseparatedText" xml:space="preserve">
+    <value>未分離記録</value>
+  </data>
+  <data name="VendorInformation" xml:space="preserve">
+    <value>販売情報</value>
+  </data>
+  <data name="VendorInformationSuspended" xml:space="preserve">
+    <value>販売情報だけ停止 / </value>
+  </data>
+  <data name="WaitingForTheGameUI" xml:space="preserve">
+    <value>待機 / ゲーム画面が利用できません</value>
+  </data>
+  <data name="OutfitStatus" xml:space="preserve"><value>セット: {0}（{1}）</value></data>
+  <data name="OutfitComplete" xml:space="preserve"><value>完成</value></data>
+  <data name="OutfitIncomplete" xml:space="preserve"><value>未完成／情報未読込</value></data>
+  <data name="Disabled" xml:space="preserve"><value>無効</value></data>
+  <data name="NotLoadedLabel" xml:space="preserve"><value>未ロード</value></data>
+</root>

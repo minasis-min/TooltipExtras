@@ -71,7 +71,20 @@ public sealed unsafe partial class Plugin
         }
         catch (Exception ex) { if(settings.ExclusiveOutput)PresentationFailed(ex);else Fail(ex); }
     }
-    private static readonly byte[] PreviewCaption=System.Text.Encoding.UTF8.GetBytes("プレビュー");
+    private byte[]? previewCaption;
+    private bool previewCaptionEnglish;
+    private byte[] PreviewCaption
+    {
+        get
+        {
+            if (previewCaption == null || previewCaptionEnglish != PluginText.IsEnglish)
+            {
+                previewCaptionEnglish = PluginText.IsEnglish;
+                previewCaption = System.Text.Encoding.UTF8.GetBytes(PluginText.Get("Preview"));
+            }
+            return previewCaption;
+        }
+    }
     private byte[]? simpleNameCache,simpleIdCache, simpleExtraCache, simpleTextCache, simpleCombined;
     private byte[]? SimpleContent(ulong id, nint addon)
     {

@@ -18,6 +18,8 @@ Requires Windows x64 and Dalamud API 15. To move information into the extra pane
 
 See [Usage](docs/USAGE.md) for controls and plugin compatibility, and [Dependencies](docs/DEPENDENCIES.md) for build instructions and requirements.
 
+In General, use Language to switch between English and Japanese.
+
 ## Features
 
 - Moves pricing, storage status, NPC vendor details, and market information into a dedicated panel.

@@ -80,18 +80,21 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         {
             rollback.Add(("string sink",stringSink.Dispose));
             store = new(pi.ConfigDirectory.FullName, pi.AssemblyLocation.DirectoryName ?? throw new IOException("DLL配置先不明"));
-            settings = store.Load(); autosave = new(json => store.Save(json)); rollback.Add(("settings", autosave.Flush));
+            settings = store.Load();
+            PluginText.SetLanguage(settings.DisplayLanguage, client.ClientLanguage == Dalamud.Game.ClientLanguage.Japanese);
+            autosave = new(json => store.Save(json)); rollback.Add(("settings", autosave.Flush));
             if (store.NeedsMigration) autosave.Queue(SerializeSettings(), Environment.TickCount64);
             RefreshCompatibility();
-            settingsWorkspace=new(SettingsNavigation.Definition(PluginVersion),preferences:settings.UiPreferences);
+            settingsWorkspace=new(SettingsNavigation.Definition(PluginVersion),preferences:settings.UiPreferences) { UseEnglish = PluginText.IsEnglish };
             rollback.Add(("settings workspace",DisposeSettingsUi));
-            settingsDetail=DrawSettingsDetail;settingsScroll=DrawSettingsCards;settingsRejected=DrawRejectedText;settingsRetrySave=QueueSettings;settingsStandardDetail=DrawStandardDetail;
+            settingsDetail=DrawSettingsDetail;settingsScroll=DrawSettingsCards;settingsRejected=DrawRejectedText;settingsRetrySave=RetrySettingsSave;settingsStandardDetail=DrawStandardDetail;
             settingsWindow=new(settingsWorkspace,DrawSettingsContent);
             settingsWindows.AddWindow(settingsWindow);settingsDrawWindows=settingsWindows.Draw;
             settingsSurfaces=[settingsWorkspace];
             settingsFonts=new(pi);rollback.Add(("settings fonts",settingsFonts.Dispose));
-            settingsWorkspace.SidebarAfterNavigation=DrawUiSelector;
             settingsWorkspace.Persistence.SaveRequested+=RequestUiSave;
+            settingsWorkspace.ContentFooter = DrawSettingsSaveFailure;
+            settingsWorkspace.ContentFooterHeight = SettingsSaveFailureHeight;
             glamour = new(pi, data);
             vendor = new(() => Available && settings.Items && settings.VendorLocation && compatibility.VendorAllowed && vendorFailure.Length == 0, () => (gui.HoveredItem, (nint)Addon(TooltipKind.Item)));
             vendor.Exclusive=()=>settings.ExclusiveOutput;vendor.Sink=stringSink;vendor.Rejected=rejectedText;
@@ -167,7 +170,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                 ("compatibility",RefreshCompatibility),("provider output",()=>{glamour.Clear();vendor.Clear();}),
                 ("Allagan",allagan.Reconnect),("Daily Routines",daily.Reconnect),("Daily Routines actions",dailyActions.Reconnect),("Simple",simple.Reconnect),("Simple ID",simpleId.Reconnect),("Simple action ID",simpleActionId.Reconnect),
                 ("Simple text",simpleText.Reconnect),("unlock preview",unlockPreview.Reconnect),("painting preview",paintingPreview.Reconnect));
-            if (!commands.AddHandler("/tooltipextras", new CommandInfo((_, _) => Open()) { HelpMessage = "Tooltip Extras 設定・対応状態" }))
+            if (!commands.AddHandler("/tooltipextras", new CommandInfo((_, _) => Open()) { HelpMessage = PluginText.Get("OpenTooltipExtrasSettingsAndStatus") }))
                 throw new InvalidOperationException("/tooltipextras は登録済みです。");
             rollback.Add(("command", () => commands.RemoveHandler("/tooltipextras")));
             foreach (var e in Events)
@@ -216,7 +219,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         var before=CurrentLayout(addon);
         if(!price.Restore(addon,Key(TooltipKind.Item)))
         {
-            if(settings.ExclusiveOutput)NotifyOutput("PriceRestore","Price Insightの表示を元に戻せませんでした。ツールチップを閉じて表示し直してください。");
+            if(settings.ExclusiveOutput)NotifyOutput("PriceRestore",PluginText.Get("CouldNotRestoreThePriceInsight"));
             return;
         }
         if(before is {} b&&CurrentLayout(addon) is {} after&&b!=after)
@@ -267,16 +270,16 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         if(settings.ExclusiveOutput&&Available&&!reconnect.Pending)
         {
             if(settings.Items&&settings.PriceInsight&&compatibility.PriceProviderDetected&&!compatibility.PriceAllowed)
-                NotifyOutput("PriceCompatibility","Price Insightの価格表示との互換性を確認できないため、分離を停止しています。Debug / 診断を確認してください。");
+                NotifyOutput("PriceCompatibility",PluginText.Get("PriceInsightSeparationIsPausedBecause"));
             if(stringSink.ConnectionFailed)
-                NotifyOutput("StringOutput","共通の文字列中継に接続できません。Debug / 診断の「共通文字列中継」を確認してください。");
+                NotifyOutput("StringOutput",PluginText.Get("CouldNotConnectToSharedTooltip"));
             if((settings.AllaganTools&&allagan.ConnectionFailed)||(settings.DailyRoutines&&(daily.ConnectionFailed||dailyActions.ConnectionFailed))
                 ||(settings.SimpleExtras&&((simpleText.ConnectionFailed&&!stringSink.ConnectionFailed)||simple.ConnectionFailed))||(settings.VendorLocation&&vendor.ConnectionFailed))
-                NotifyOutput("connection","TE専用の出力へ接続できない機能があります。元ツールチップに追加情報が残る可能性があります。Debug / 診断を確認してください。");
-            if(settings.AllaganTools&&allagan.OutputFailures>0)NotifyOutput("AT","Allagan Toolsの一部の追加情報を取得できないため、追記を保留しました。");
-            if(settings.DailyRoutines&&(daily.OutputFailures>0||dailyActions.OutputFailures>0))NotifyOutput("DR","Daily Routinesの一部の追加情報を取得できないため、追記を保留しました。");
-            if(settings.SimpleExtras&&(simpleText.OutputFailures>0||simple.OutputFailures>0))NotifyOutput("Simple","Simple Tweaksの一部の追加情報を取得できないため、追記を保留しました。");
-            if(settings.VendorLocation&&vendor.OutputFailures>0)NotifyOutput("vendor","Item Vendor Locationの販売情報を取得できないため、追記を保留しました。");
+                NotifyOutput("connection",PluginText.Get("SomeFeaturesCouldNotConnectTo"));
+            if(settings.AllaganTools&&allagan.OutputFailures>0)NotifyOutput("AT",PluginText.Get("SomeAllaganToolsDetailsAreUnavailable"));
+            if(settings.DailyRoutines&&(daily.OutputFailures>0||dailyActions.OutputFailures>0))NotifyOutput("DR",PluginText.Get("SomeDailyRoutinesDetailsAreUnavailable"));
+            if(settings.SimpleExtras&&(simpleText.OutputFailures>0||simple.OutputFailures>0))NotifyOutput("Simple",PluginText.Get("SomeSimpleTweaksDetailsAreUnavailable"));
+            if(settings.VendorLocation&&vendor.OutputFailures>0)NotifyOutput("vendor",PluginText.Get("ItemVendorLocationPricesAreUnavailable"));
         }
 
         if (territory != client.TerritoryType) { territory = client.TerritoryType; simpleText.Clear(); simple.Clear(); simpleId.Clear(); simpleActionId.Clear(); allagan.Clear(); daily.Clear(); dailyActions.Clear(); Restore(); bridge.Clear(); glamour.Clear(); vendor.Clear(); }
@@ -291,24 +294,24 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                 bridge.Observe(Key(kind), (nint)native, native != null && native->IsVisible);
             }
         }
-        LogFeatureStatus("ミラプリ名",glamourNames.Status,ref lastGlamourNameStatus);
-        LogFeatureStatus("価格分離", price.Status, ref lastPriceStatus);
-        LogFeatureStatus("販売情報", vendor.Status, ref lastVendorStatus);
-        LogFeatureStatus("収納情報", glamour.Status, ref lastGlamourStatus);
-        LogFeatureStatus("AT中継", allagan.Status, ref lastAllaganStatus);
-        LogFeatureStatus("DR中継",daily.Status,ref lastDailyStatus);
-        LogFeatureStatus("専用追加情報", simple.Status, ref lastSimpleStatus);
-        LogFeatureStatus("アイテムID", simpleId.Status, ref lastSimpleIdStatus);
-        LogFeatureStatus("アクションID",simpleActionId.Status,ref lastSimpleActionIdStatus);
-        LogFeatureStatus("文字追記",simpleText.Status,ref lastSimpleTextStatus);
-        LogFeatureStatus("アンロック画像",unlockPreview.Status,ref lastUnlockStatus);
-        LogFeatureStatus("絵画画像",paintingPreview.Status,ref lastPaintingStatus);
+        LogFeatureStatus(PluginText.Get("GlamourNames"),glamourNames.Status,ref lastGlamourNameStatus);
+        LogFeatureStatus(PluginText.Get("PriceSeparation"), price.Status, ref lastPriceStatus);
+        LogFeatureStatus(PluginText.Get("VendorInformation"), vendor.Status, ref lastVendorStatus);
+        LogFeatureStatus(PluginText.Get("StorageStatus"), glamour.Status, ref lastGlamourStatus);
+        LogFeatureStatus(PluginText.Get("AllaganToolsText"), allagan.Status, ref lastAllaganStatus);
+        LogFeatureStatus(PluginText.Get("DailyRoutinesText"),daily.Status,ref lastDailyStatus);
+        LogFeatureStatus(PluginText.Get("DedicatedPanelInformation"), simple.Status, ref lastSimpleStatus);
+        LogFeatureStatus(PluginText.Get("ItemID"), simpleId.Status, ref lastSimpleIdStatus);
+        LogFeatureStatus(PluginText.Get("ActionID"),simpleActionId.Status,ref lastSimpleActionIdStatus);
+        LogFeatureStatus(PluginText.Get("ExtraText"),simpleText.Status,ref lastSimpleTextStatus);
+        LogFeatureStatus(PluginText.Get("UnlockPreview2"),unlockPreview.Status,ref lastUnlockStatus);
+        LogFeatureStatus(PluginText.Get("PaintingPreview2"),paintingPreview.Status,ref lastPaintingStatus);
         if (saveTask is { IsCompletedSuccessfully: true }) { saveStatus = saveTask.Result; saveTask = null; }
     }
     private void ReconnectFailed(string step,Exception ex)
     {
         log.Debug("Tooltip Extras再接続を再試行予定 ({Step}): {Reason}",step,ex.GetBaseException().Message);
-        if(settings.ExclusiveOutput)NotifyOutput("connection","追加情報の接続を再試行しています。元の追記が残る場合はDebug / 診断を確認してください。");
+        if(settings.ExclusiveOutput)NotifyOutput("connection",PluginText.Get("ReconnectingTooltipSourcesIfDetailsRemain"));
     }
     private bool SimpleTextSelected(int index)=>compatibility.SimpleTextFeatureAllowed(index)&&SimpleTextFeatures.All[index].Selected(settings)&&(index!=8||compatibility.SimpleGlamourNameAllowed);
     private void TrySimple(Action action)
@@ -356,7 +359,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         priceFailure = ex.GetType().Name + ": " + ex.Message;
         try { RestorePriceOnly(); } catch (Exception restore) { priceFailure += " / 復元失敗: " + restore.Message; }
         log.Debug("Tooltip Extras価格分離だけを停止: {Reason}", priceFailure);
-        if(settings.ExclusiveOutput)NotifyOutput("Price","Price Insightの価格情報の分離を停止しました。Debug / 診断を確認してください。");
+        if(settings.ExclusiveOutput)NotifyOutput("Price",PluginText.Get("PriceInsightSeparationWasDisabledSee"));
     }
     private void RefreshCompatibility()
     {
@@ -381,8 +384,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     }
     private void PresentationFailed(Exception? error)
     {
-        presentationStatus=error==null?"表示先を利用できません":"パネル描画を保留: "+error.GetBaseException().GetType().Name;
-        NotifyOutput("panel","追加情報パネルを表示できません。分離済みの情報は元ツールチップへ戻しません。");
+        presentationStatus=error==null?PluginText.Get("DisplayDestinationUnavailable"):"パネル描画を保留: "+error.GetBaseException().GetType().Name;
+        NotifyOutput("panel",PluginText.Get("TheExtraInformationPanelCouldNot"));
     }
     public void Dispose()
     {

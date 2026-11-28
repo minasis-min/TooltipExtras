@@ -18,6 +18,8 @@ Windows x64／Dalamud API 15に対応します。追加情報を分離する際�
 
 詳しい操作・併用条件は [USAGE.md](docs/USAGE.md)、ビルドと依存関係は [DEPENDENCIES.md](docs/DEPENDENCIES.md) を参照してください。
 
+「基本」の「言語」で English／日本語を切り替えられます。
+
 ## 主な機能
 
 - 価格・収納情報・NPC販売情報・市場情報などを専用パネルへ分離。

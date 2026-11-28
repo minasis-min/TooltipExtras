@@ -25,10 +25,30 @@ public sealed unsafe partial class Plugin
     private bool resetStandardScroll;
     private long? pendingUiRevision;
     private long uiSaveTicket;
-    private static readonly UiChoice[] PanelSides = [new("below", "下"), new("above", "上")];
+    private static readonly string[] LanguageChoices = ["English", "日本語"];
+    private static readonly UiChoice[] JapanesePanelSides = [new("below", "下"), new("above", "上")];
+    private static readonly UiChoice[] EnglishPanelSides = [new("below", "Below"), new("above", "Above")];
+    private static UiChoice[] PanelSides => PluginText.IsEnglish ? EnglishPanelSides : JapanesePanelSides;
+    private string[] settingsPageLabels = [];
+    private string[][] settingsTabLabels = [];
+    private bool? settingsUiEnglish;
+
+    private void UpdateSettingsLanguage()
+    {
+        if (settingsUiEnglish == PluginText.IsEnglish) return;
+        settingsUiEnglish = PluginText.IsEnglish;
+        var definition = SettingsNavigation.Definition(PluginVersion);
+        settingsWorkspace.UpdateLabels(definition);
+        settingsWorkspace.UseEnglish = PluginText.IsEnglish;
+        settingsPageLabels = definition.Pages.Select(page => page.Label).ToArray();
+        settingsTabLabels = definition.Pages.Select(page => page.Tabs.Select(tab => tab.Label).ToArray()).ToArray();
+        cardPage = "";
+        nextDiagnosticRows = nextRejectedRows = 0;
+    }
 
     private void DrawSettings()
     {
+        UpdateSettingsLanguage();
         drawingMinasis=settings.UseMinasisUI;settingsChanged=false;
         settingsWorkspace.Controls.Scale=settingsWorkspace.Flow.Scale=ImGuiHelpers.GlobalScale;
         try
@@ -54,28 +74,82 @@ public sealed unsafe partial class Plugin
                 settingsWorkspace.IsOpen=false;settingsWindow.IsOpen=false;
                 diagnosticRows.Clear();rejectedRows=[];rejectedDisplay.Clear();nextDiagnosticRows=nextRejectedRows=0;
             }
-            if(settingsChanged)QueueSettings();
+            if(settingsChanged)
+            {
+                if (settings.DisplayLanguage is { } language)
+                {
+                    var wasEnglish = PluginText.IsEnglish;
+                    PluginText.SetLanguage(language, japaneseClient: true);
+                    if (wasEnglish != PluginText.IsEnglish) glamour.Clear();
+                }
+                QueueSettings();
+            }
         }
     }
     private void DrawStandardSettings()
     {
         var page=settingsWorkspace.Page;
         ImGui.SetNextItemWidth(-1);
-        if(ImGui.Combo("##category",ref page,SettingsNavigation.PageLabels))
+        if(ImGui.Combo("##category",ref page,settingsPageLabels))
         {settingsWorkspace.SelectPage(page);resetStandardScroll=true;}
-        var tabs=SettingsNavigation.TabLabels(page);
+        var tabs=settingsTabLabels[page];
         if(tabs.Length>1)
         {
             var tab=settingsWorkspace.Tab;ImGui.SetNextItemWidth(-1);
             if(ImGui.Combo("##section",ref tab,tabs)){settingsWorkspace.SelectPage(page,tab);resetStandardScroll=true;}
         }
-        DrawUiSelector();ImGui.Separator();DrawSettingsSaveStatus();
-        settingsWorkspace.PageScrollPane("standard-content",settingsStandardDetail);
+        ImGui.Separator();
+        var footerHeight = SettingsSaveFailureHeight(settingsWorkspace.AvailableWidth) * settingsWorkspace.Flow.Scale;
+        if (footerHeight <= 0)
+        {
+            settingsWorkspace.PageScrollPane("standard-content", settingsStandardDetail);
+            return;
+        }
+        var bodyVisible = ImGui.BeginChild("standard-content", new Vector2(0, -footerHeight), false);
+        try { if (bodyVisible) settingsStandardDetail(); }
+        finally { ImGui.EndChild(); }
+        ImGui.Separator();
+        DrawSettingsSaveFailure();
     }
     private void DrawStandardDetail()
     {
         if(resetStandardScroll){ImGui.SetScrollY(0);resetStandardScroll=false;}
         DrawSettingsDetail();
+    }
+    private void DrawSettingsSelectors()
+    {
+        if (drawingMinasis)
+        {
+            settingsWorkspace.Divider();
+            DrawUiSelector();
+            DrawLanguageSelector();
+            return;
+        }
+        ImGui.Separator();
+        if (!ImGui.BeginTable("settings-selectors", 2, ImGuiTableFlags.SizingStretchSame)) return;
+        try
+        {
+            ImGui.TableNextColumn();
+            DrawUiSelector();
+            ImGui.TableNextColumn();
+            DrawLanguageSelector();
+        }
+        finally { ImGui.EndTable(); }
+    }
+    private void DrawLanguageSelector()
+    {
+        var language = PluginText.IsEnglish ? 0 : 1;
+        bool selected;
+        if (drawingMinasis) selected = settingsWorkspace.Controls.LanguageSelector(ref language);
+        else
+        {
+            ImGui.TextUnformatted(PluginText.Get("Language"));
+            ImGui.SetNextItemWidth(-1);
+            selected = ImGui.Combo("##display-language", ref language, LanguageChoices);
+        }
+        if (!selected) return;
+        settings.DisplayLanguage = language == 0 ? "en" : "ja";
+        settingsChanged = true;
     }
     private void DrawUiSelector()
     {
@@ -85,24 +159,37 @@ public sealed unsafe partial class Plugin
         else
         {
             var style=useMinasis?0:1;ImGui.TextUnformatted("UI");ImGui.SetNextItemWidth(-1);
-            changed=ImGui.Combo("##ui-style",ref style,"MinasisUI\0Dalamud標準UI\0");useMinasis=style==0;
+            changed=ImGui.Combo("##ui-style",ref style,PluginText.IsEnglish ? "MinasisUI\0Dalamud Default UI\0" : "MinasisUI\0Dalamud標準UI\0");useMinasis=style==0;
         }
         if(changed){settings.UseMinasisUI=useMinasis;settingsChanged=true;}
     }
     private void DrawSettingsContent()=>settingsWorkspace.PageScrollPane("settings-content",settingsScroll);
-    private void DrawSettingsSaveStatus()
+    private string? SettingsSaveFailure()
     {
-        settingsWorkspace.PersistenceStatus("workspace-save");
-        if(!store.CanSave)Notice(store.Message,NoticeKind.Warning);
-        else if(!settingsWorkspace.Persistence.HasUnsavedChanges&&autosave.Status.Contains("失敗"))
-            settingsWorkspace.Controls.SaveStatus("settings-save",UiSavePhase.Failed,autosave.Status,settingsRetrySave);
+        if (!store.CanSave) return store.Message;
+        if (settingsWorkspace.Persistence.SavePhase == UiSavePhase.Failed)
+            return settingsWorkspace.Persistence.SaveError ?? autosave.Status;
+        return autosave.Status.Contains("失敗", StringComparison.Ordinal) ? autosave.Status : null;
+    }
+    private float SettingsSaveFailureHeight(float width) => SettingsSaveFailure() is { } message
+        ? settingsWorkspace.Controls.GetSaveFailureFooterHeight(width, message, store.CanSave)
+        : 0;
+    private void DrawSettingsSaveFailure()
+    {
+        if (SettingsSaveFailure() is { } message)
+            settingsWorkspace.Controls.SaveStatus("settings-save", UiSavePhase.Failed, message,
+                store.CanSave ? settingsRetrySave : null);
+    }
+    private void RetrySettingsSave()
+    {
+        if (settingsWorkspace.Persistence.SavePhase == UiSavePhase.Failed) settingsWorkspace.Persistence.RequestSave();
+        else QueueSettings();
     }
     private void DrawSettingsCards()
     {
-        DrawSettingsSaveStatus();
         var state=settingsWorkspace.State;
         if(cardPage!=state.PageId||cardTab!=state.TabId)
-        {cardPage=state.PageId;cardTab=state.TabId;cardId="settings-"+cardPage+"-"+cardTab;cardTitle=SettingsNavigation.Title(state);}
+        {cardPage=state.PageId;cardTab=state.TabId;cardId="settings-"+cardPage+"-"+cardTab;cardTitle=SettingsNavigation.Title(settingsWorkspace.Definition,state);}
         settingsWorkspace.Card(cardId,cardTitle,100,settingsDetail);
     }
     private void DrawSettingsDetail()
@@ -137,7 +224,6 @@ public sealed unsafe partial class Plugin
         finally
         {
             settingsWorkspace.Persistence.SaveRequested-=RequestUiSave;
-            settingsWorkspace.SidebarAfterNavigation=null;
             diagnosticRows.Clear();rejectedRows=[];rejectedDisplay.Clear();
         }
         cleanup.ThrowIfFailed();
@@ -145,36 +231,36 @@ public sealed unsafe partial class Plugin
     private void DrawGeneralSettings()
     {
         var enabled = settings.Enabled;
-        if (Checkbox("enabled", "機能を有効にする", ref enabled)) { settings.Enabled = enabled; Restore(); bridge.Clear(); }
-        Help("追加情報パネルをまとめてON／OFFします。");
+        if (Checkbox("enabled", PluginText.Get("EnableTooltipExtras"), ref enabled)) { settings.Enabled = enabled; Restore(); bridge.Clear(); }
+        Help(PluginText.Get("TurnsAllExtraInformationPanelsOn"));
         var exclusive=settings.ExclusiveOutput;
-        if(Checkbox("exclusive-output","対応する追加情報をTEだけに表示",ref exclusive))
+        if(Checkbox("exclusive-output",PluginText.Get("ShowSupportedDetailsOnlyInTooltip"),ref exclusive))
         {Restore();settings.ExclusiveOutput=exclusive;refreshPending=true;}
-        Help("DR・AT・Item Vendor Location・Simple Tweaksの対応する文字情報は、取得できない場合も元へ戻さず追記を保留します。TEを無効にすると元プラグインの表示に戻ります。");
-        Help("画像・専用ノード・その他のプラグインは従来の分離方法を使用します。");
+        Help(PluginText.Get("SupportedTextFromDailyRoutinesAllagan"));
+        Help(PluginText.Get("ImagesDedicatedNodesAndOtherPlugins"));
         var items = settings.Items;
-        if (Checkbox("items", "アイテムの追加情報", ref items)) { settings.Items = items; Restore(); bridge.Clear(TooltipKind.Item); }
-        Help("アイテムにカーソルを合わせたときの追加情報です。");
+        if (Checkbox("items", PluginText.Get("ItemDetails"), ref items)) { settings.Items = items; Restore(); bridge.Clear(TooltipKind.Item); }
+        Help(PluginText.Get("ShowsExtraInformationWhenYouHover"));
         var actions = settings.Actions;
-        if (Checkbox("actions", "アクションの追加情報", ref actions)) { settings.Actions = actions; bridge.Clear(TooltipKind.Action); }
-        Help("マウント・ミニオンなどの追加情報です。");
+        if (Checkbox("actions", PluginText.Get("ActionDetails"), ref actions)) { settings.Actions = actions; bridge.Clear(TooltipKind.Action); }
+        Help(PluginText.Get("IncludesMountsMinionsAndOtherActions"));
         var names = settings.ShowSourceNames;
-        if (Checkbox("source-names", "引用元プラグイン名を表示", ref names)) settings.ShowSourceNames = names;
-        Help("追加情報の上に引用元の名前を表示します。");
-        if(drawingMinasis)DrawUiSelector();
+        if (Checkbox("source-names", PluginText.Get("ShowSourcePluginNames"), ref names)) settings.ShowSourceNames = names;
+        Help(PluginText.Get("ShowsTheSourcePluginNameAbove"));
+        DrawSettingsSelectors();
     }
     private void DrawDisplaySettings()
     {
         var side = (int)settings.Side;
-        if (Dropdown("panel-side", "表示側", ref side, PanelSides)) settings.Side = (PanelSide)side;
+        if (Dropdown("panel-side", PluginText.Get("PanelSide"), ref side, PanelSides)) settings.Side = (PanelSide)side;
         var font = settings.FontSize;
-        if (InputFloat("font-size", "文字サイズ (px)", ref font, 1, 10, 40)) settings.FontSize = font;
+        if (InputFloat("font-size", PluginText.Get("TextSizePx"), ref font, 1, 10, 40)) settings.FontSize = font;
         var gap = settings.Gap;
-        if (InputFloat("gap", "元ツールチップとの間隔 (px)", ref gap, 1, 0, 80)) settings.Gap = gap;
+        if (InputFloat("gap", PluginText.Get("GapFromOriginalTooltipPx"), ref gap, 1, 0, 80)) settings.Gap = gap;
         var x = settings.OffsetX;
-        if (InputFloat("offset-x", "横位置の調整 (px)", ref x, 1, -1000, 1000)) settings.OffsetX = x;
+        if (InputFloat("offset-x", PluginText.Get("HorizontalOffsetPx"), ref x, 1, -1000, 1000)) settings.OffsetX = x;
         var y = settings.OffsetY;
-        if (InputFloat("offset-y", "外側への位置調整 (px)", ref y, 1, -80, 1000)) settings.OffsetY = y;
+        if (InputFloat("offset-y", PluginText.Get("OutwardOffsetPx"), ref y, 1, -80, 1000)) settings.OffsetY = y;
     }
     private void DrawEnabledSettings()
     {
@@ -191,7 +277,7 @@ public sealed unsafe partial class Plugin
         if (Checkbox("allagan-tools", "Allagan Tools", ref atEnabled)) { settings.AllaganTools = atEnabled; TryAllagan(allagan.Reconnect); }
         var dailyEnabled=settings.DailyRoutines;
         if(Checkbox("daily-routines","Daily Routines",ref dailyEnabled)){settings.DailyRoutines=dailyEnabled;daily.Reconnect();dailyActions.Reconnect();}
-        Help("商店・マーケット・分解・IDなどの追加情報を表示します。元の機能も有効にしてください。");
+        Help(PluginText.Get("ShowsVendorMarketDesynthesisAndID"));
         var patchEnabled = settings.PatchInfo;
         if (Checkbox("patch", "Which Patch Was That?", ref patchEnabled)) settings.PatchInfo = patchEnabled;
     }
@@ -199,8 +285,8 @@ public sealed unsafe partial class Plugin
     {
         foreach(var feature in SimpleTextFeatures.All) if(feature.Change!=null)
             SimpleOption(feature.OptionId,feature.OptionLabel,feature.Selected(settings),feature.Change!);
-        SimpleOption("simple-unlock-image","アンロック可能アイテムのプレビュー",settings.SimpleUnlockPreview,static(s,v)=>s.SimpleUnlockPreview=v);
-        SimpleOption("simple-painting-image","絵画プレビュー",settings.SimplePaintingPreview,static(s,v)=>s.SimplePaintingPreview=v);
+        SimpleOption("simple-unlock-image",PluginText.Get("UnlockableItemPreviews"),settings.SimpleUnlockPreview,static(s,v)=>s.SimpleUnlockPreview=v);
+        SimpleOption("simple-painting-image",PluginText.Get("PaintingPreviews"),settings.SimplePaintingPreview,static(s,v)=>s.SimplePaintingPreview=v);
     }
     private void SimpleOption(string id,string label,bool value,Action<Settings,bool> change)
     {
@@ -210,12 +296,12 @@ public sealed unsafe partial class Plugin
     {
         switch(settingsWorkspace.State.TabId)
         {
-            case "rejected": settingsWorkspace.Controls.Collapsing("rejected-text","分離できなかった文字列",settingsRejected); break;
+            case "rejected": settingsWorkspace.Controls.Collapsing("rejected-text",PluginText.Get("TextThatCouldNotBeSeparated"),settingsRejected); break;
             case "files": DrawDiagnosticFiles(); break;
             default:
                 RefreshDiagnosticRows();
                 foreach(var row in diagnosticRows) Text(row);
-                if(faulted) Notice("例外により停止しています。再ロードが必要です: " + failure, NoticeKind.Error);
+                if(faulted) Notice(PluginText.Get("PausedAfterAnErrorReloadThe") + failure, NoticeKind.Error);
                 break;
         }
     }
@@ -225,78 +311,77 @@ public sealed unsafe partial class Plugin
         if(now<nextDiagnosticRows)return;
         nextDiagnosticRows=now+250;diagnosticRows.Clear();
         foreach (var row in compatibility.Rows) diagnosticRows.Add(row);
-        diagnosticRows.Add("Price Insight DLL: " + (compatibility.PriceProviderDetected ? "ロード検出" : "未ロード"));
+        diagnosticRows.Add("Price Insight DLL: " + PluginText.Get(compatibility.PriceProviderDetected ? "Loaded" : "NotLoadedLabel"));
         diagnosticRows.Add("Price Insight: " + PriceDisplayStatus());
-        diagnosticRows.Add("Item Vendor Location DLL: " + (compatibility.VendorProviderDetected ? "ロード検出" : "未ロード"));
+        diagnosticRows.Add("Item Vendor Location DLL: " + PluginText.Get(compatibility.VendorProviderDetected ? "Loaded" : "NotLoadedLabel"));
         diagnosticRows.Add("Item Vendor Location: " + VendorDisplayStatus());
-        diagnosticRows.Add("Glamour Log: " + (compatibility.GlamourLogAvailable ? "ロード検出 / " : "未ロード / ") + glamour.Status);
+        diagnosticRows.Add("Glamour Log: " + (compatibility.GlamourLogAvailable ? PluginText.Get("Loaded2") : PluginText.Get("NotLoaded")) + glamour.Status);
         diagnosticRows.Add("Allagan Tools: " + allagan.Status);
         diagnosticRows.Add("Daily Routines: "+daily.Status);
-        diagnosticRows.Add("DRの機能別判定: "+daily.FeatureStatus);
-        diagnosticRows.Add("DRの追記欄: "+daily.FieldStatus);
-        diagnosticRows.Add("TE専用の出力: "+(settings.ExclusiveOutput?"有効":"無効")+" / "+presentationStatus);
-        diagnosticRows.Add($"書込み前の分離: DR {daily.WithheldOperations} / AT {allagan.WithheldWrites} / Simple {simpleText.WithheldWrites}");
-        diagnosticRows.Add("Daily Routines アクション: "+dailyActions.Status);
-        diagnosticRows.Add("DRアクションの機能別判定: "+dailyActions.FeatureStatus);
-        if (allaganFailure.Length > 0) diagnosticRows.Add("AT中継: " + allaganFailure);
+        diagnosticRows.Add(PluginText.Get("DailyRoutinesFeatures")+daily.FeatureStatus);
+        diagnosticRows.Add(PluginText.Get("DailyRoutinesTextFields")+daily.FieldStatus);
+        diagnosticRows.Add(PluginText.Get("TooltipExtrasOnlyOutput") + PluginText.Get(settings.ExclusiveOutput ? "Enabled" : "Disabled") + " / " + presentationStatus);
+        diagnosticRows.Add(PluginText.Format("SuppressedBeforeWritingDailyRoutinesAllagan", daily.WithheldOperations, allagan.WithheldWrites, simpleText.WithheldWrites));
+        diagnosticRows.Add(PluginText.Get("DailyRoutinesActions")+dailyActions.Status);
+        diagnosticRows.Add(PluginText.Get("DailyRoutinesActionFeatures")+dailyActions.FeatureStatus);
+        if (allaganFailure.Length > 0) diagnosticRows.Add(PluginText.Get("AllaganToolsText2") + allaganFailure);
         diagnosticRows.Add("Simple Tweaks: " + simple.Status);
-        diagnosticRows.Add("SimpleアイテムID: " + simpleId.Status);
-        diagnosticRows.Add("共通文字列中継: "+stringSink.Status);
-        diagnosticRows.Add("Simple文字中継: "+simpleText.Status);
-        if(simpleText.LastRegistrationFailure.Length>0)diagnosticRows.Add("Simple登録: "+simpleText.LastRegistrationFailure);
-        diagnosticRows.Add("ミラプリ名: "+glamourNames.Status);
-        diagnosticRows.Add("名前の色: "+compatibility.State("NameColorNative").Reason+" / "+compatibility.State("NameColorApi").Reason);
+        diagnosticRows.Add(PluginText.Get("SimpleTweaksItemID") + simpleId.Status);
+        diagnosticRows.Add(PluginText.Get("SharedTextCapture")+stringSink.Status);
+        diagnosticRows.Add(PluginText.Get("SimpleTweaksText")+simpleText.Status);
+        if(simpleText.LastRegistrationFailure.Length>0)diagnosticRows.Add(PluginText.Get("SimpleTweaksRegistration")+simpleText.LastRegistrationFailure);
+        diagnosticRows.Add(PluginText.Get("GlamourName")+glamourNames.Status);
+        diagnosticRows.Add(PluginText.Get("NameColor")+compatibility.State("NameColorNative").Reason+" / "+compatibility.State("NameColorApi").Reason);
         foreach(var feature in SimpleTextFeatures.All)diagnosticRows.Add(feature.Group+": "+compatibility.State(feature.Group).Reason);
-        diagnosticRows.Add("アンロック画像: "+unlockPreview.Status);
-        diagnosticRows.Add("絵画画像: "+paintingPreview.Status);
-        diagnosticRows.Add("SimpleアクションID: "+simpleActionId.Status);
-        diagnosticRows.Add("共通パネル: " + compatibility.State("Panel").Reason);
+        diagnosticRows.Add(PluginText.Get("UnlockPreview")+unlockPreview.Status);
+        diagnosticRows.Add(PluginText.Get("PaintingPreview")+paintingPreview.Status);
+        diagnosticRows.Add(PluginText.Get("SimpleTweaksActionID")+simpleActionId.Status);
+        diagnosticRows.Add(PluginText.Get("SharedPanel") + compatibility.State("Panel").Reason);
     }
     private void DrawDiagnosticFiles()
     {
         var collect = settings.Diagnostics;
-        if (Checkbox("diagnostics-enabled", "診断を収集", ref collect)) { settings.Diagnostics = collect; if (!collect) diagnostics.Clear(); }
-        Help("通常利用ではOFF推奨です。");
-        if (Button("save-diagnostics", "診断を保存", saveTask == null))
+        if (Checkbox("diagnostics-enabled", PluginText.Get("CollectDiagnostics"), ref collect)) { settings.Diagnostics = collect; if (!collect) diagnostics.Clear(); }
+        Help(PluginText.Get("LeaveOffForNormalUse"));
+        if (Button("save-diagnostics", PluginText.Get("SaveDiagnostics"), saveTask == null))
         {
             SaveDiagnostics();
         }
-        Help("診断JSONは直近10ファイルを保持します。保存後、古い診断ファイルを自動で削除します。");
-        Text("設定保存先: " + store.Path);
+        Help(PluginText.Get("TheMostRecentDiagnosticJSONFiles"));
+        Text(PluginText.Get("SettingsPath") + store.Path);
         if (saveStatus.Length > 0) Text(saveStatus);
         if (!store.CanSave) Notice(store.Message, NoticeKind.Warning);
-        if (autosave.Status.Contains("失敗")) Notice(autosave.Status, NoticeKind.Error);
     }
     private string PriceDisplayStatus()
     {
-        if (!settings.Enabled || !settings.Items || !settings.PriceInsight) return "無効 / 最終処理: " + price.Status;
-        if (priceFailure.Length > 0) return "価格分離だけ停止 / " + priceFailure;
-        if (!compatibility.PriceAllowed) return "分離停止 / " + compatibility.PriceReason;
-        if (!Available) return "待機 / ゲーム画面が利用できません";
+        if (!settings.Enabled || !settings.Items || !settings.PriceInsight) return PluginText.Get("DisabledLastOperation") + price.Status;
+        if (priceFailure.Length > 0) return PluginText.Get("PriceSeparationSuspended") + priceFailure;
+        if (!compatibility.PriceAllowed) return PluginText.Get("SeparationSuspended") + compatibility.PriceReason;
+        if (!Available) return PluginText.Get("WaitingForTheGameUI");
         var addon = Addon(TooltipKind.Item);
-        if (addon == null || !addon->IsVisible) return "対象未表示 / 最終処理: " + price.Status;
+        if (addon == null || !addon->IsVisible) return PluginText.Get("NoTooltipVisibleLastOperation") + price.Status;
         return TryPricePanel(addon, Key(TooltipKind.Item), frame, out _, out _)
-            ? "現在の対象: 分離成立（診断更新時点）"
-            : "現在の対象: 分離未成立 / 最終処理: " + price.Status;
+            ? PluginText.Get("CurrentTooltipSeparatedAtTheTime")
+            : PluginText.Get("CurrentTooltipSeparationNotConfirmedLast") + price.Status;
     }
     private void DrawRejectedText()
     {
         var enabled=rejectedText.Enabled;
-        if(Checkbox("rejected-text-enabled","未分離の文字列を記録",ref enabled,persist:false)){rejectedText.Enabled=enabled;rejectedRows=[];rejectedDisplay.Clear();nextRejectedRows=0;}
-        Help("ONにしてから再現してください。直近20件、各1024文字まで記録し、診断JSONにも含めます。同じ内容は1件にまとめ、発生回数を表示します。OFFまたは再ロードで消去します。");
-        Help("ツールチップ内の名前なども記録される場合があります。共有前に内容を確認してください。");
-        Help("文字列を取得する前に処理を止めた場合は理由だけを表示します。表示内容は元の欄全体を含む場合があります。");
+        if(Checkbox("rejected-text-enabled",PluginText.Get("RecordTextThatCouldNotBe"),ref enabled,persist:false)){rejectedText.Enabled=enabled;rejectedRows=[];rejectedDisplay.Clear();nextRejectedRows=0;}
+        Help(PluginText.Get("EnableThisSettingAndReproduceThe"));
+        Help(PluginText.Get("EntriesMayIncludeNamesFromTooltips"));
+        Help(PluginText.Get("IfProcessingStoppedBeforeTheText"));
         var now=Environment.TickCount64;
         if(now>=nextRejectedRows)
         {
             rejectedRows=rejectedText.Snapshot();nextRejectedRows=now+250;rejectedDisplay.Clear();
             foreach(var entry in rejectedRows)rejectedDisplay.Add([
-                entry.Source+(entry.Field is {} field?$" / 欄 {field}":"")+$" / {entry.Count}回",
-                "理由: "+entry.Reason,entry.Text??"（文字列未取得）"]);
+                entry.Source+(entry.Field is {} field?PluginText.Format("Field", field):"")+PluginText.Format("Occurrences", entry.Count),
+                PluginText.Get("Reason")+entry.Reason,entry.Text??PluginText.Get("TextUnavailable")]);
         }
         var entries=rejectedRows;
-        if(settingsWorkspace.Flow.GuardedAction("clear-rejected-text","記録を消去",entries.Length>0)){rejectedText.Clear();rejectedRows=entries=[];rejectedDisplay.Clear();nextRejectedRows=0;}
-        if(entries.Length==0){Text("記録はありません。");return;}
+        if(settingsWorkspace.Flow.GuardedAction("clear-rejected-text",PluginText.Get("ClearRecords"),entries.Length>0)){rejectedText.Clear();rejectedRows=entries=[];rejectedDisplay.Clear();nextRejectedRows=0;}
+        if(entries.Length==0){Text(PluginText.Get("NoRecords"));return;}
         foreach(var row in rejectedDisplay)
         {
             if(drawingMinasis)settingsWorkspace.SeparatorLine();else ImGui.Separator();
@@ -305,13 +390,13 @@ public sealed unsafe partial class Plugin
     }
     private string VendorDisplayStatus()
     {
-        if (!settings.Enabled || !settings.Items || !settings.VendorLocation) return "無効 / 最終処理: " + vendor.Status;
-        if (vendorFailure.Length > 0) return "販売情報だけ停止 / " + vendorFailure;
-        if (!compatibility.VendorAllowed) return "分離停止 / " + compatibility.VendorReason + " / " + vendor.Status;
-        if (!compatibility.VendorProviderDetected) return "分離停止 / 未ロード / " + vendor.Status;
+        if (!settings.Enabled || !settings.Items || !settings.VendorLocation) return PluginText.Get("DisabledLastOperation") + vendor.Status;
+        if (vendorFailure.Length > 0) return PluginText.Get("VendorInformationSuspended") + vendorFailure;
+        if (!compatibility.VendorAllowed) return PluginText.Get("SeparationSuspended") + compatibility.VendorReason + " / " + vendor.Status;
+        if (!compatibility.VendorProviderDetected) return PluginText.Get("SeparationSuspendedNotLoaded") + vendor.Status;
         var addon = Addon(TooltipKind.Item);
         var captured = Available && addon != null && addon->IsVisible && vendor.HasContent(Key(TooltipKind.Item).Id, (nint)addon);
-        return (captured ? "現在の対象: 取得・復元済み（コールバック時点） / " : "現在の対象: 分離未確認 / ") + vendor.Status;
+        return (captured ? PluginText.Get("CurrentTooltipCapturedAndRestoredDuring") : PluginText.Get("CurrentTooltipSeparationUnconfirmed")) + vendor.Status;
     }
     private bool Checkbox(string id,string label,ref bool value,bool persist=true)
     {
@@ -340,7 +425,7 @@ public sealed unsafe partial class Plugin
     {
         bool changed;
         if(drawingMinasis)changed=settingsWorkspace.Controls.Dropdown(id,label,ref value,choices);
-        else {ImGui.TextWrapped(label);ImGui.SetNextItemWidth(-1);changed=ImGui.Combo("##"+id,ref value,"下\0上\0");}
+        else {ImGui.TextWrapped(label);ImGui.SetNextItemWidth(-1);changed=ImGui.Combo("##"+id,ref value,PluginText.IsEnglish ? "Below\0Above\0" : "下\0上\0");}
         settingsChanged|=changed;return changed;
     }
     private void Text(string text){if(drawingMinasis)settingsWorkspace.Flow.Text(text);else ImGui.TextWrapped(text);}

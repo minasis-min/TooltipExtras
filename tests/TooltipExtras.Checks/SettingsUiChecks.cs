@@ -24,6 +24,20 @@ internal static class SettingsUiChecks
         var nullPreferences=JsonSerializer.Deserialize<Settings>("{\"UiPreferences\":null}")!;nullPreferences.Normalize();
         check(nullPreferences.UiPreferences!=null,"UI移行: nullのWorkspace状態を補正して既存設定を壊さない");
         var definition=SettingsNavigation.Definition("test");
+        check(legacy.DisplayLanguage == null, "Language: legacy settings have no override");
+        PluginText.SetLanguage(legacy.DisplayLanguage, japaneseClient: false);
+        check(SettingsNavigation.Definition("test").Pages[0].Label == "General", "Language: non-Japanese client starts with English");
+        using (var workspace = new WorkspaceUi(definition))
+        {
+            workspace.Select("diagnostics", "files");
+            workspace.UpdateLabels(SettingsNavigation.Definition("test"));
+            check(workspace.State.PageId == "diagnostics" && workspace.State.TabId == "files",
+                "Language: updating workspace labels preserves current page and tab");
+        }
+        legacy.DisplayLanguage = "ja";
+        var languageRoundtrip = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(legacy))!;
+        PluginText.SetLanguage(languageRoundtrip.DisplayLanguage, japaneseClient: false);
+        check(SettingsNavigation.Definition("test").Pages[0].Label == "基本", "Language: saved Japanese overrides the client");
         check(definition.Pages.Count==4&&definition.Pages.Select(p=>p.Id).Distinct().Count()==4,
             "UI移行: 基本・表示・有効機能・診断の安定IDを維持");
         check(definition.Pages.Take(2).All(p=>p.Tabs.Count==0)&&definition.Pages.Skip(2).All(p=>p.Tabs.Count is >=2 and <=5),
