@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -390,9 +390,52 @@
   <data name="WaitingForTheGameUI" xml:space="preserve">
     <value>待機 / ゲーム画面が利用できません</value>
   </data>
-  <data name="OutfitStatus" xml:space="preserve"><value>セット: {0}（{1}）</value></data>
-  <data name="OutfitComplete" xml:space="preserve"><value>完成</value></data>
-  <data name="OutfitIncomplete" xml:space="preserve"><value>未完成／情報未読込</value></data>
-  <data name="Disabled" xml:space="preserve"><value>無効</value></data>
-  <data name="NotLoadedLabel" xml:space="preserve"><value>未ロード</value></data>
+  <data name="OutfitStatus" xml:space="preserve">
+    <value>セット: {0}（{1}）</value>
+  </data>
+  <data name="OutfitComplete" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="OutfitIncomplete" xml:space="preserve">
+    <value>未完成／情報未読込</value>
+  </data>
+  <data name="Disabled" xml:space="preserve">
+    <value>無効</value>
+  </data>
+  <data name="NotLoadedLabel" xml:space="preserve">
+    <value>未ロード</value>
+  </data>
+  <data name="PriceProviderHelp" xml:space="preserve">
+    <value>対応するマーケット価格を追加情報パネルに表示します。</value>
+  </data>
+  <data name="GlamourProviderHelp" xml:space="preserve">
+    <value>対応アイテムの収納状態と衣装セットの状況を表示します。</value>
+  </data>
+  <data name="VendorProviderHelp" xml:space="preserve">
+    <value>取得できるNPC販売先と販売価格を表示します。</value>
+  </data>
+  <data name="SimpleProviderHelp" xml:space="preserve">
+    <value>アイテムIDや分解スキルなど、対応する追加情報を表示します。</value>
+  </data>
+  <data name="AllaganProviderHelp" xml:space="preserve">
+    <value>Allagan Toolsから取得できる収納・マーケット情報を表示します。</value>
+  </data>
+  <data name="DailyProviderHelp" xml:space="preserve">
+    <value>Daily Routinesの対応する販売・マーケット・アクション情報を表示します。</value>
+  </data>
+  <data name="PatchProviderHelp" xml:space="preserve">
+    <value>対応するアイテムやアクションの追加パッチを表示します。</value>
+  </data>
+  <data name="PanelPlacement" xml:space="preserve">
+    <value>パネルの配置</value>
+  </data>
+  <data name="SeparationMethod" xml:space="preserve">
+    <value>追加情報の表示先</value>
+  </data>
+  <data name="DisplayTargets" xml:space="preserve">
+    <value>表示対象</value>
+  </data>
+  <data name="InterfaceAndLanguage" xml:space="preserve">
+    <value>UI・言語</value>
+  </data>
 </root>

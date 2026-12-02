@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
   <ItemGroup>
-    <Reference Include="MinasisUI"><HintPath>../../vendor/MinasisUI/1.0.26/MinasisUI.dll</HintPath></Reference>
+    <Reference Include="MinasisUI"><HintPath>../../vendor/MinasisUI/1.0.32/MinasisUI.dll</HintPath></Reference>
     <Compile Include="../../src/TooltipExtras/SettingsNavigation.cs" Link="SettingsNavigation.cs" />
     <Compile Include="../../src/TooltipExtras/PluginText.cs" Link="PluginText.cs" />
     <EmbeddedResource Include="../../src/TooltipExtras/UiTextJapanese.resx" LogicalName="TooltipExtras.UiTextJapanese.resources" />
@@ -40,7 +40,7 @@
     <Compile Include="../../src/TooltipExtras/SimpleDispatchProxy.cs" Link="SimpleDispatchProxy.cs" />
     <Compile Include="../../src/TooltipExtras/ActionIdText.cs" Link="ActionIdText.cs" />
     <Compile Include="../../src/TooltipExtras/CapturedText.cs" Link="CapturedText.cs" />
-    <Reference Include="Dalamud;Lumina;Lumina.Excel;Newtonsoft.Json;Serilog;Microsoft.Extensions.ObjectPool"><HintPath>../../.dependencies/Dalamud-15.0.3.6-estell.48/%(Identity).dll</HintPath></Reference>
+    <Reference Include="Dalamud;Lumina;Lumina.Excel;Newtonsoft.Json;Serilog;Microsoft.Extensions.ObjectPool"><HintPath>../../.dependencies/Dalamud-15.0.4.2/%(Identity).dll</HintPath></Reference>
     <Compile Include="../../src/TooltipExtras/PointerCallback.cs" Link="PointerCallback.cs" />
     <Compile Include="../../src/TooltipExtras/RelaySnapshot.cs" Link="RelaySnapshot.cs" />
     <Compile Include="../../src/TooltipExtras/AppendDelta.cs" Link="AppendDelta.cs" />
@@ -60,6 +60,6 @@
     <Compile Include="../../src/TooltipExtras/NativeNodeLookup.cs" Link="NativeNodeLookup.cs" />
     <Compile Include="../../src/TooltipExtras/PatchLookup.cs" Link="PatchLookup.cs" />
     <Compile Include="../../src/TooltipExtras/PatchData/*.cs" Link="PatchData/%(Filename)%(Extension)" />
-    <Reference Include="FFXIVClientStructs;InteropGenerator.Runtime"><HintPath>../../.dependencies/Dalamud-15.0.3.6-estell.48/%(Identity).dll</HintPath></Reference>
+    <Reference Include="FFXIVClientStructs;InteropGenerator.Runtime"><HintPath>../../.dependencies/Dalamud-15.0.4.2/%(Identity).dll</HintPath></Reference>
   </ItemGroup>
 </Project>

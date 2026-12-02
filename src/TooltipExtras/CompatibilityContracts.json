@@ -861,7 +861,7 @@
     "Type": "FFXIVClientStructs.FFXIV.Component.GUI.StringArrayData",
     "Kind": "operation",
     "Member": "SetValue",
-    "Expected": "instance FFXIVClientStructs.FFXIV.Component.GUI.StringArrayData.SetValue(System.Int32,InteropGenerator.Runtime.CStringPointer,System.Boolean,System.Boolean,System.Boolean):System.Void:0896122F984A9C94784CC6242D3A225A0D1EE0E7A81E5BD4787F18B232EC1EB8;instance FFXIVClientStructs.FFXIV.Component.GUI.StringArrayData.SetValue(System.Int32,System.ReadOnlySpan`1<System.Byte>,System.Boolean,System.Boolean,System.Boolean):System.Void:0C7957D790670E8392D247A6D94D11CB070AC43514B0EDEC8F7028C5B2DCC3F6;instance FFXIVClientStructs.FFXIV.Component.GUI.StringArrayData.SetValue(System.Int32,System.String,System.Boolean,System.Boolean,System.Boolean):System.Void:5FB6AEC6FC06020578E6809B99B80E07641AD09B42284B69BDC02A715B973C4A"
+    "Expected": "instance FFXIVClientStructs.FFXIV.Component.GUI.StringArrayData.SetValue(System.Int32,InteropGenerator.Runtime.CStringPointer,System.Boolean,System.Boolean,System.Boolean):System.Void:3AD2DA483ED67A7EC93CF68AEDE06A2650D8356B540AC090A169EA5559591EBC;instance FFXIVClientStructs.FFXIV.Component.GUI.StringArrayData.SetValue(System.Int32,System.ReadOnlySpan`1<System.Byte>,System.Boolean,System.Boolean,System.Boolean):System.Void:4A5D256D04AD2118D7976AFC243F8B8493235BB6B964A361BE559CAE140F62BD;instance FFXIVClientStructs.FFXIV.Component.GUI.StringArrayData.SetValue(System.Int32,System.String,System.Boolean,System.Boolean,System.Boolean):System.Void:200CF10CBB48B4591D98B3E2F02E895E74C89913C3CD6DA0FB9F9CCDADA2B668"
   },
   {
     "Group": "AllaganNative",

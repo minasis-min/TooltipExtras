@@ -15,6 +15,7 @@ public sealed unsafe partial class Plugin
     private readonly WorkspaceFonts settingsFonts;
     private readonly WorkspaceUi[] settingsSurfaces;
     private readonly Action settingsDrawWindows,settingsDetail,settingsScroll,settingsRejected,settingsRetrySave,settingsStandardDetail;
+    private readonly Action settingsTargets,settingsSeparation,settingsSelectors,settingsTypography,settingsPlacement;
     private int settingsPage;
     private bool drawingMinasis,settingsChanged;
     private long nextDiagnosticRows,nextRejectedRows;
@@ -25,10 +26,13 @@ public sealed unsafe partial class Plugin
     private bool resetStandardScroll;
     private long? pendingUiRevision;
     private long uiSaveTicket;
+    private static readonly SoftCharcoalFlowUiKit.UiChoice[] LanguageOptions = [new("en", "English"), new("ja", "日本語")];
+    private static readonly SoftCharcoalFlowUiKit.UiChoice[] EnglishUiStyles = [new("minasis", "MinasisUI"), new("dalamud", "Dalamud Default UI")];
+    private static readonly SoftCharcoalFlowUiKit.UiChoice[] JapaneseUiStyles = [new("minasis", "MinasisUI"), new("dalamud", "Dalamud標準UI")];
     private static readonly string[] LanguageChoices = ["English", "日本語"];
-    private static readonly UiChoice[] JapanesePanelSides = [new("below", "下"), new("above", "上")];
-    private static readonly UiChoice[] EnglishPanelSides = [new("below", "Below"), new("above", "Above")];
-    private static UiChoice[] PanelSides => PluginText.IsEnglish ? EnglishPanelSides : JapanesePanelSides;
+    private static readonly SoftCharcoalFlowUiKit.UiChoice[] JapanesePanelSides = [new("below", "下"), new("above", "上")];
+    private static readonly SoftCharcoalFlowUiKit.UiChoice[] EnglishPanelSides = [new("below", "Below"), new("above", "Above")];
+    private static SoftCharcoalFlowUiKit.UiChoice[] PanelSides => PluginText.IsEnglish ? EnglishPanelSides : JapanesePanelSides;
     private string[] settingsPageLabels = [];
     private string[][] settingsTabLabels = [];
     private bool? settingsUiEnglish;
@@ -63,7 +67,7 @@ public sealed unsafe partial class Plugin
             {
                 ImGui.SetNextWindowSize(new Vector2(780,650)*ImGuiHelpers.GlobalScale,ImGuiCond.FirstUseEver);
                 ImGui.SetNextWindowSizeConstraints(WorkspaceWindow.MinimumLogicalSize*ImGuiHelpers.GlobalScale,new(float.MaxValue));
-                var visible=ImGui.Begin("Tooltip Extras###TooltipExtras.StandardSettings",ref open,ImGuiWindowFlags.NoSavedSettings);
+                var visible=ImGui.Begin("Tooltip Extras###TooltipExtras.StandardSettings",ref open);
                 try{if(visible)DrawStandardSettings();}finally{ImGui.End();}
             }
         }
@@ -120,7 +124,6 @@ public sealed unsafe partial class Plugin
     {
         if (drawingMinasis)
         {
-            settingsWorkspace.Divider();
             DrawUiSelector();
             DrawLanguageSelector();
             return;
@@ -140,7 +143,7 @@ public sealed unsafe partial class Plugin
     {
         var language = PluginText.IsEnglish ? 0 : 1;
         bool selected;
-        if (drawingMinasis) selected = settingsWorkspace.Controls.LanguageSelector(ref language);
+        if (drawingMinasis) selected = settingsWorkspace.SettingsForm.Choice("display-language", PluginText.Get("Language"), "", ref language, LanguageOptions);
         else
         {
             ImGui.TextUnformatted(PluginText.Get("Language"));
@@ -155,7 +158,13 @@ public sealed unsafe partial class Plugin
     {
         var useMinasis=settings.UseMinasisUI;
         bool changed;
-        if(drawingMinasis)changed=settingsWorkspace.Controls.UiStyleSelector("ui-style",ref useMinasis);
+        if (drawingMinasis)
+        {
+            var style = useMinasis ? 0 : 1;
+            changed = settingsWorkspace.SettingsForm.Choice("ui-style", "UI", "", ref style,
+                PluginText.IsEnglish ? EnglishUiStyles : JapaneseUiStyles);
+            useMinasis = style == 0;
+        }
         else
         {
             var style=useMinasis?0:1;ImGui.TextUnformatted("UI");ImGui.SetNextItemWidth(-1);
@@ -187,6 +196,19 @@ public sealed unsafe partial class Plugin
     }
     private void DrawSettingsCards()
     {
+        if (settingsWorkspace.Page == 0)
+        {
+            settingsWorkspace.Card("targets", PluginText.Get("DisplayTargets"), 100, settingsTargets);
+            settingsWorkspace.Card("separation", PluginText.Get("SeparationMethod"), 100, settingsSeparation);
+            settingsWorkspace.Card("selectors", PluginText.Get("InterfaceAndLanguage"), 100, settingsSelectors);
+            return;
+        }
+        if (settingsWorkspace.Page == 1)
+        {
+            settingsWorkspace.Card("typography", PluginText.Get("TextSizePx"), 100, settingsTypography);
+            settingsWorkspace.Card("placement", PluginText.Get("PanelPlacement"), 100, settingsPlacement);
+            return;
+        }
         var state=settingsWorkspace.State;
         if(cardPage!=state.PageId||cardTab!=state.TabId)
         {cardPage=state.PageId;cardTab=state.TabId;cardId="settings-"+cardPage+"-"+cardTab;cardTitle=SettingsNavigation.Title(settingsWorkspace.Definition,state);}
@@ -230,31 +252,56 @@ public sealed unsafe partial class Plugin
     }
     private void DrawGeneralSettings()
     {
-        var enabled = settings.Enabled;
-        if (Checkbox("enabled", PluginText.Get("EnableTooltipExtras"), ref enabled)) { settings.Enabled = enabled; Restore(); bridge.Clear(); }
-        Help(PluginText.Get("TurnsAllExtraInformationPanelsOn"));
-        var exclusive=settings.ExclusiveOutput;
-        if(Checkbox("exclusive-output",PluginText.Get("ShowSupportedDetailsOnlyInTooltip"),ref exclusive))
-        {Restore();settings.ExclusiveOutput=exclusive;refreshPending=true;}
-        Help(PluginText.Get("SupportedTextFromDailyRoutinesAllagan"));
-        Help(PluginText.Get("ImagesDedicatedNodesAndOtherPlugins"));
-        var items = settings.Items;
-        if (Checkbox("items", PluginText.Get("ItemDetails"), ref items)) { settings.Items = items; Restore(); bridge.Clear(TooltipKind.Item); }
-        Help(PluginText.Get("ShowsExtraInformationWhenYouHover"));
-        var actions = settings.Actions;
-        if (Checkbox("actions", PluginText.Get("ActionDetails"), ref actions)) { settings.Actions = actions; bridge.Clear(TooltipKind.Action); }
-        Help(PluginText.Get("IncludesMountsMinionsAndOtherActions"));
-        var names = settings.ShowSourceNames;
-        if (Checkbox("source-names", PluginText.Get("ShowSourcePluginNames"), ref names)) settings.ShowSourceNames = names;
-        Help(PluginText.Get("ShowsTheSourcePluginNameAbove"));
+        DrawTargetSettings();
+        SettingsGroupDivider();
+        DrawSeparationSettings();
         DrawSettingsSelectors();
     }
+    private void DrawTargetSettings()
+    {
+        if (drawingMinasis)
+            settingsWorkspace.Badge(PluginText.Get(settings.Enabled ? "Enabled" : "Disabled"),
+                settings.Enabled ? settingsWorkspace.Flow.Theme.Success : settingsWorkspace.Flow.Theme.Muted);
+        var enabled = settings.Enabled;
+        if (Checkbox("enabled", PluginText.Get("EnableTooltipExtras"), ref enabled, help: PluginText.Get("TurnsAllExtraInformationPanelsOn"))) { settings.Enabled = enabled; Restore(); bridge.Clear(); }
+        SettingsGroupDivider();
+        var items = settings.Items;
+        if (Checkbox("items", PluginText.Get("ItemDetails"), ref items, help: PluginText.Get("ShowsExtraInformationWhenYouHover"))) { settings.Items = items; Restore(); bridge.Clear(TooltipKind.Item); }
+        var actions = settings.Actions;
+        if (Checkbox("actions", PluginText.Get("ActionDetails"), ref actions, help: PluginText.Get("IncludesMountsMinionsAndOtherActions"))) { settings.Actions = actions; bridge.Clear(TooltipKind.Action); }
+        var names = settings.ShowSourceNames;
+        if (Checkbox("source-names", PluginText.Get("ShowSourcePluginNames"), ref names, help: PluginText.Get("ShowsTheSourcePluginNameAbove"))) settings.ShowSourceNames = names;
+    }
+    private void DrawSeparationSettings()
+    {
+        var exclusive=settings.ExclusiveOutput;
+        if(Checkbox("exclusive-output",PluginText.Get("ShowSupportedDetailsOnlyInTooltip"),ref exclusive,
+            help: PluginText.Get("SupportedTextFromDailyRoutinesAllagan")))
+        {Restore();settings.ExclusiveOutput=exclusive;refreshPending=true;}
+        Help(PluginText.Get("ImagesDedicatedNodesAndOtherPlugins"));
+    }
+
+    private void SettingsGroupDivider()
+    {
+        if (drawingMinasis) settingsWorkspace.SettingsForm.CardDivider();
+        else ImGui.Separator();
+    }
+
     private void DrawDisplaySettings()
+    {
+        DrawTypographySettings();
+        SettingsGroupDivider();
+        DrawPlacementSettings();
+    }
+    private void DrawTypographySettings()
+    {
+        var font = settings.FontSize;
+        if (InputFloat("font-size", PluginText.Get("TextSizePx"), ref font, 1, 10, 40)) settings.FontSize = font;
+    }
+    private void DrawPlacementSettings()
     {
         var side = (int)settings.Side;
         if (Dropdown("panel-side", PluginText.Get("PanelSide"), ref side, PanelSides)) settings.Side = (PanelSide)side;
-        var font = settings.FontSize;
-        if (InputFloat("font-size", PluginText.Get("TextSizePx"), ref font, 1, 10, 40)) settings.FontSize = font;
         var gap = settings.Gap;
         if (InputFloat("gap", PluginText.Get("GapFromOriginalTooltipPx"), ref gap, 1, 0, 80)) settings.Gap = gap;
         var x = settings.OffsetX;
@@ -266,20 +313,20 @@ public sealed unsafe partial class Plugin
     {
         if (settingsWorkspace.State.TabId == "details") { DrawSimpleOptions(); return; }
         var priceEnabled = settings.PriceInsight;
-        if (Checkbox("price-insight", "Price Insight", ref priceEnabled)) { RestorePriceOnly(); settings.PriceInsight = priceEnabled; }
+        if (Checkbox("price-insight", "Price Insight", ref priceEnabled, help: PluginText.Get("PriceProviderHelp"))) { RestorePriceOnly(); settings.PriceInsight = priceEnabled; }
         var glamourEnabled = settings.GlamourLog;
-        if (Checkbox("glamour-log", "Glamour Log", ref glamourEnabled)) { settings.GlamourLog = glamourEnabled; glamour.Clear(); }
+        if (Checkbox("glamour-log", "Glamour Log", ref glamourEnabled, help: PluginText.Get("GlamourProviderHelp"))) { settings.GlamourLog = glamourEnabled; glamour.Clear(); }
         var vendorEnabled = settings.VendorLocation;
-        if (Checkbox("vendor-location", "Item Vendor Location", ref vendorEnabled)) { settings.VendorLocation = vendorEnabled; TryVendor(vendor.Dispose); }
+        if (Checkbox("vendor-location", "Item Vendor Location", ref vendorEnabled, help: PluginText.Get("VendorProviderHelp"))) { settings.VendorLocation = vendorEnabled; TryVendor(vendor.Dispose); }
         var simpleEnabled = settings.SimpleExtras;
-        if (Checkbox("simple-extras", "Simple Tweaks", ref simpleEnabled)) { Restore(); settings.SimpleExtras = simpleEnabled; TrySimple(simple.Reconnect); TrySimple(simpleId.Reconnect); TrySimple(simpleActionId.Reconnect); }
+        if (Checkbox("simple-extras", "Simple Tweaks", ref simpleEnabled, help: PluginText.Get("SimpleProviderHelp"))) { Restore(); settings.SimpleExtras = simpleEnabled; TrySimple(simple.Reconnect); TrySimple(simpleId.Reconnect); TrySimple(simpleActionId.Reconnect); }
         var atEnabled = settings.AllaganTools;
-        if (Checkbox("allagan-tools", "Allagan Tools", ref atEnabled)) { settings.AllaganTools = atEnabled; TryAllagan(allagan.Reconnect); }
+        if (Checkbox("allagan-tools", "Allagan Tools", ref atEnabled, help: PluginText.Get("AllaganProviderHelp"))) { settings.AllaganTools = atEnabled; TryAllagan(allagan.Reconnect); }
         var dailyEnabled=settings.DailyRoutines;
-        if(Checkbox("daily-routines","Daily Routines",ref dailyEnabled)){settings.DailyRoutines=dailyEnabled;daily.Reconnect();dailyActions.Reconnect();}
+        if(Checkbox("daily-routines", "Daily Routines", ref dailyEnabled, help: PluginText.Get("DailyProviderHelp"))){settings.DailyRoutines=dailyEnabled;daily.Reconnect();dailyActions.Reconnect();}
         Help(PluginText.Get("ShowsVendorMarketDesynthesisAndID"));
         var patchEnabled = settings.PatchInfo;
-        if (Checkbox("patch", "Which Patch Was That?", ref patchEnabled)) settings.PatchInfo = patchEnabled;
+        if (Checkbox("patch", "Which Patch Was That?", ref patchEnabled, help: PluginText.Get("PatchProviderHelp"))) settings.PatchInfo = patchEnabled;
     }
     private void DrawSimpleOptions()
     {
@@ -341,9 +388,11 @@ public sealed unsafe partial class Plugin
     private void DrawDiagnosticFiles()
     {
         var collect = settings.Diagnostics;
-        if (Checkbox("diagnostics-enabled", PluginText.Get("CollectDiagnostics"), ref collect)) { settings.Diagnostics = collect; if (!collect) diagnostics.Clear(); }
-        Help(PluginText.Get("LeaveOffForNormalUse"));
-        if (Button("save-diagnostics", PluginText.Get("SaveDiagnostics"), saveTask == null))
+        if (Checkbox("diagnostics-enabled", PluginText.Get("CollectDiagnostics"), ref collect, help: PluginText.Get("LeaveOffForNormalUse"))) { settings.Diagnostics = collect; if (!collect) diagnostics.Clear(); }
+        if (drawingMinasis
+            ? settingsWorkspace.Flow.Command("save-diagnostics", PluginText.Get("SaveDiagnostics"),
+                SoftCharcoalFlowUiKit.CommandRole.Primary, enabled: saveTask == null, glyph: FontAwesomeIcon.Save.ToIconString())
+            : Button("save-diagnostics", PluginText.Get("SaveDiagnostics"), saveTask == null))
         {
             SaveDiagnostics();
         }
@@ -367,8 +416,8 @@ public sealed unsafe partial class Plugin
     private void DrawRejectedText()
     {
         var enabled=rejectedText.Enabled;
-        if(Checkbox("rejected-text-enabled",PluginText.Get("RecordTextThatCouldNotBe"),ref enabled,persist:false)){rejectedText.Enabled=enabled;rejectedRows=[];rejectedDisplay.Clear();nextRejectedRows=0;}
-        Help(PluginText.Get("EnableThisSettingAndReproduceThe"));
+        if(Checkbox("rejected-text-enabled",PluginText.Get("RecordTextThatCouldNotBe"),ref enabled,persist:false,
+            help: PluginText.Get("EnableThisSettingAndReproduceThe"))){rejectedText.Enabled=enabled;rejectedRows=[];rejectedDisplay.Clear();nextRejectedRows=0;}
         Help(PluginText.Get("EntriesMayIncludeNamesFromTooltips"));
         Help(PluginText.Get("IfProcessingStoppedBeforeTheText"));
         var now=Environment.TickCount64;
@@ -398,21 +447,22 @@ public sealed unsafe partial class Plugin
         var captured = Available && addon != null && addon->IsVisible && vendor.HasContent(Key(TooltipKind.Item).Id, (nint)addon);
         return (captured ? PluginText.Get("CurrentTooltipCapturedAndRestoredDuring") : PluginText.Get("CurrentTooltipSeparationUnconfirmed")) + vendor.Status;
     }
-    private bool Checkbox(string id,string label,ref bool value,bool persist=true)
+    private bool Checkbox(string id,string label,ref bool value,bool persist=true,string help="")
     {
         bool changed;
-        if(drawingMinasis)changed=settingsWorkspace.Controls.Checkbox(id,label,ref value);
+        if(drawingMinasis)changed=settingsWorkspace.SettingsForm.Checkbox(id,label,ref value,help);
         else
         {
             changed=ImGui.Checkbox("##"+id,ref value);ImGui.SameLine();ImGui.TextWrapped(label);
             if(ImGui.IsItemClicked()){value=!value;changed=true;}
+            if(help.Length>0)Help(help);
         }
         settingsChanged|=changed&&persist;return changed;
     }
     private bool InputFloat(string id,string label,ref float value,float step,float min,float max)
     {
         bool changed;
-        if(drawingMinasis)changed=settingsWorkspace.Controls.InputFloat(id,label,ref value,step,min:min,max:max);
+        if(drawingMinasis)changed=settingsWorkspace.SettingsForm.Decimal(id,label,ref value,step:step,min:min,max:max);
         else
         {
             ImGui.TextWrapped(label);ImGui.SetNextItemWidth(-1);
@@ -421,10 +471,10 @@ public sealed unsafe partial class Plugin
         }
         settingsChanged|=changed;return changed;
     }
-    private bool Dropdown(string id,string label,ref int value,IReadOnlyList<UiChoice> choices)
+    private bool Dropdown(string id,string label,ref int value,IReadOnlyList<SoftCharcoalFlowUiKit.UiChoice> choices)
     {
         bool changed;
-        if(drawingMinasis)changed=settingsWorkspace.Controls.Dropdown(id,label,ref value,choices);
+        if(drawingMinasis)changed=settingsWorkspace.SettingsForm.Choice(id,label,"",ref value,choices);
         else {ImGui.TextWrapped(label);ImGui.SetNextItemWidth(-1);changed=ImGui.Combo("##"+id,ref value,PluginText.IsEnglish ? "Below\0Above\0" : "下\0上\0");}
         settingsChanged|=changed;return changed;
     }

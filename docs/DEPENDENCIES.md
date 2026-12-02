@@ -1,10 +1,10 @@
 # Build dependencies
 
-Use Windows x64, PowerShell 7 and .NET SDK 10.0.302 (latest patch in that feature band is allowed). The API target is Dalamud 15. The build references are Dalamud 15.0.3.6-117-gb17c64aca-estell.48. Runtime support is determined by feature-specific contracts, not DLL version or module ID. API number alone does not establish compatibility.
+Use Windows x64, PowerShell 7 and .NET SDK 10.0.302 (latest patch in that feature band is allowed). The API target is Dalamud 15. The build references are Dalamud 15.0.4.2+2a7b31cb7bd09fc1c9ac87b5052043c1539b2f41. Runtime support is determined by feature-specific contracts, not DLL version or module ID. API number alone does not establish compatibility.
 
 Host references are Dalamud, Dalamud.Bindings.ImGui, FFXIVClientStructs, InteropGenerator.Runtime, Lumina, Lumina.Excel and Newtonsoft.Json. The checks additionally reference host-provided Serilog for real SeString parsing and Microsoft.Extensions.ObjectPool for the host Lumina color builder. Neither is a plugin runtime dependency added by TE. Obtain the matching files from a local Dalamud SDK installation. They are not redistributed. Exact reference file versions and SHA256 hashes are recorded in `reference-lock.json`.
 
-Reference module IDs (build provenance only; not runtime allowlists):
+Historical reference module IDs (previous SDK/provider provenance only; not runtime allowlists):
 
 - Dalamud: `0982f2f8-b2dd-42d5-ad75-acd63588fc42`
 - FFXIVClientStructs: `f2ce2d31-ef6f-45f8-a331-8b2785f00c81`
@@ -14,7 +14,7 @@ Reference module IDs (build provenance only; not runtime allowlists):
 
 Glamour Log uses `GlamourLog.IsItemInArmoire`, `GlamourLog.IsItemInDresser` and `GlamourLog.IsSetComplete` with uint inputs and bool results. The adapter checks registration and invocation results instead of a fixed Glamour Log version.
 
-MinasisUI 1.0.26 is a required fixed DLL reference under `vendor/MinasisUI/1.0.26/`. Build.ps1 verifies its SHA256 before building and copies MinasisUI.dll with the main DLL. The same folder contains its MIT license, the DLL and source hashes in ADOPTION.json, and origin.json. Historical WhichPatch data remains pinned to upstream commit `5578bad66709f92811fe43b5c533144593a45d70`.
+MinasisUI 1.0.32 is a required fixed DLL reference under `vendor/MinasisUI/1.0.32/`. Build.ps1 verifies its SHA256 before building and copies MinasisUI.dll with the main DLL. The same folder contains its MIT license, the DLL and source hashes in ADOPTION.json, and origin.json. Historical WhichPatch data remains pinned to upstream commit `5578bad66709f92811fe43b5c533144593a45d70`.
 
 Paths below are relative to the repository root; run the commands from that directory.
 
@@ -23,7 +23,7 @@ pwsh -NoProfile -File ./scripts/Prepare-References.ps1 -DalamudDirectory '<your 
 pwsh -NoProfile -File ./scripts/Build.ps1
 ```
 
-The first command copies the seven plugin reference DLLs and the test-only Serilog and Microsoft.Extensions.ObjectPool DLLs into the ignored `.dependencies/Dalamud-15.0.3.6-estell.48/` folder. The second verifies pinned sources/references, builds, runs checks and updates the Dev bundle without creating a ZIP or package staging directory. Add `-Package` explicitly when preparing distribution files: `pwsh -NoProfile -File ./scripts/Build.ps1 -Package` creates `artifacts/distribution/<Version>/TooltipExtras.zip` and `icon.png`. Packaging staging is removed in finally after success or failure. Caches, temporary files and build output remain under the checkout's ignored `.work/` and `artifacts/` folders. The checkout itself can be on any writable drive.
+The first command copies the seven plugin reference DLLs and the test-only Serilog and Microsoft.Extensions.ObjectPool DLLs into the ignored `.dependencies/Dalamud-15.0.4.2/` folder. The second verifies pinned sources/references, builds, runs checks and updates the Dev bundle without creating a ZIP or package staging directory. Add `-Package` explicitly when preparing distribution files: `pwsh -NoProfile -File ./scripts/Build.ps1 -Package` creates `artifacts/distribution/<Version>/TooltipExtras.zip` and `icon.png`. Packaging staging is removed in finally after success or failure. Caches, temporary files and build output remain under the checkout's ignored `.work/` and `artifacts/` folders. The checkout itself can be on any writable drive.
 
 The ZIP contains runtime files and required license notices only. It is not tracked by Git. No logs, user settings, host DLLs, cooperative fork, old icons, debug PDBs or research material are included. `PathMap` removes the local build root from generated debug metadata. SourceLink generation is disabled to avoid absolute development paths in its debug document map.
 
@@ -138,3 +138,5 @@ NPC, market, salvage and ID formatters are admitted independently. In exclusive 
 DR listener discovery uses the checked Omen registration delegate type and exact DailyRoutines.ModulesPublic assembly ownership; it does not require a known module class name. Reviewed legacy Interface and flattened module names remain fast identity hints. An unfamiliar declaring type can also match an embedded role profile computed from the complete bounded same-assembly call graph (including referenced state machines), with only that producer's declaring type and nested type prefix normalized. Profiles cover NPC, market, salvage and item/action IDs from DR2.2.5.1/2.2.5.4/2.2.5.5; no whole-DLL fingerprint or runtime learning is used. Method names, signatures, IL, literals, helper bodies and other type names remain significant. This fallback admits a pure namespace/type rename, not arbitrary simultaneous logic changes. Ambiguous roles and changed/unsupported operations remain withheld individually in exclusive mode, including when no reviewed callback remains registered. The source assembly and actual delegate type must still match; unknown non-text work is not executed merely because its signature matches.
 
 Role checks are cached per adapter, bounded to256 method entries and released with its registration closure; registration/mode changes rebuild observers. No graph comparison runs in the steady per-frame draw path, no provider formatter is called by the metadata check, and no automatic profile files are written. Profiles are embedded in TooltipExtras.dll. Role attribution still requires the actual registered signature, current target and bounded typed output validation before publication. Required native dispatch/layout contracts remain strict. Duplicate aliases or structurally equivalent registrations of one role are rejected. Optional salvage helpers are resolved for reviewed aliases even while disabled, and can also be initialized from a structurally identified registered salvage callback; ambiguous helper types are withheld. These checks are compatibility boundaries, not a sandbox for arbitrary native code.
+
+The StringArrayData.SetValue operation contract normalizes only a valid scan-pattern literal passed to the exact generated StringArrayData.SetValue null-address diagnostic. Method names, call target, native function pointer/calli signature, arguments, control flow and all other literals remain significant. Both the previous SDK and 15.0.4.2 match this normalized baseline; no arbitrary native-operation change is accepted.

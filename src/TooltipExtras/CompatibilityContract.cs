@@ -73,8 +73,24 @@ internal static class CompatibilityContract
     {
         var methods = type.GetMethods(Flags).Where(m => m.Name == name).OrderBy(MethodCompatibility.Member, StringComparer.Ordinal).ToArray();
         if (methods.Length == 0) throw new MissingMethodException(type.FullName, name);
-        return string.Join(";", methods.Select(m => MethodCompatibility.Member(m) + ":" + MethodCompatibility.CallTree(m)));
+        Func<string,string>? normalize = type.FullName == "FFXIVClientStructs.FFXIV.Component.GUI.StringArrayData" && name == "SetValue"
+            ? NormalizeStringSetterDiagnostic : null;
+        return string.Join(";", methods.Select(m => MethodCompatibility.Member(m) + ":" + MethodCompatibility.CallTree(m, normalize)));
     }
+
+    // Only the scan-pattern argument of this generated null-address error is incidental.
+    // Keep its method name, call target, control flow and native call signature significant.
+    private static readonly Regex SetterDiagnostic = new(
+        @"(\|ldstr:537472696E674172726179446174612E53657456616C7565\|ldstr:)([0-9A-F]+)(\|call:static InteropGenerator\.Runtime\.ThrowHelper\.ThrowNullAddress\(System\.String,System\.String\):System\.Void)(?=\||$)",
+        RegexOptions.CultureInvariant);
+    internal static string NormalizeStringSetterDiagnostic(string text) => SetterDiagnostic.Replace(text, match =>
+    {
+        var hex = match.Groups[2].Value;
+        if (hex.Length % 2 != 0) return match.Value;
+        var pattern = System.Text.Encoding.UTF8.GetString(Convert.FromHexString(hex));
+        return Regex.IsMatch(pattern, @"^(?:[0-9A-F]{2}|\?\?)(?: (?:[0-9A-F]{2}|\?\?))+$", RegexOptions.CultureInvariant)
+            ? match.Groups[1].Value + "scan-pattern" + match.Groups[3].Value : match.Value;
+    });
     public static CompatibilityResult Check(IEnumerable<CompatibilityEntry> entries, string group, Func<string, string, Type?> resolve)
     {
         var selected = entries.Where(e => e.Group == group).ToArray();

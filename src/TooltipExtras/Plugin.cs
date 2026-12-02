@@ -88,6 +88,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             settingsWorkspace=new(SettingsNavigation.Definition(PluginVersion),preferences:settings.UiPreferences) { UseEnglish = PluginText.IsEnglish };
             rollback.Add(("settings workspace",DisposeSettingsUi));
             settingsDetail=DrawSettingsDetail;settingsScroll=DrawSettingsCards;settingsRejected=DrawRejectedText;settingsRetrySave=RetrySettingsSave;settingsStandardDetail=DrawStandardDetail;
+            settingsTargets=DrawTargetSettings;settingsSeparation=DrawSeparationSettings;settingsSelectors=DrawSettingsSelectors;
+            settingsTypography=DrawTypographySettings;settingsPlacement=DrawPlacementSettings;
             settingsWindow=new(settingsWorkspace,DrawSettingsContent);
             settingsWindows.AddWindow(settingsWindow);settingsDrawWindows=settingsWindows.Draw;
             settingsSurfaces=[settingsWorkspace];

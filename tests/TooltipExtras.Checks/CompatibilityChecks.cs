@@ -19,6 +19,26 @@ internal static class CompatibilityChecks
     }
     public static void Run(Action<bool,string> check)
     {
+        static string Diagnostic(string pattern) =>
+            "|ldstr:537472696E674172726179446174612E53657456616C7565|ldstr:"
+            + Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(pattern))
+            + "|call:static InteropGenerator.Runtime.ThrowHelper.ThrowNullAddress(System.String,System.String):System.Void|ret:";
+        var oldDiagnostic = Diagnostic("48 89 6C 24 ?? 56 48 83 EC ?? 49 8B F0 48 8B E9 3B 51");
+        var newDiagnostic = Diagnostic("E8 ?? ?? ?? ?? FF C7 B3");
+        var normalized = CompatibilityContract.NormalizeStringSetterDiagnostic(oldDiagnostic);
+        check(normalized == CompatibilityContract.NormalizeStringSetterDiagnostic(newDiagnostic),
+            "文字列中継: nullアドレス診断の探索パターン変更だけでは停止しない");
+        var otherCall = newDiagnostic.Replace("ThrowNullAddress", "OtherOperation");
+        check(CompatibilityContract.NormalizeStringSetterDiagnostic(otherCall) == otherCall,
+            "文字列中継: 別の呼出先へ渡す文字列は無視しない");
+        var otherMethod = newDiagnostic.Replace("537472696E674172726179446174612E53657456616C7565", "41");
+        check(CompatibilityContract.NormalizeStringSetterDiagnostic(otherMethod) == otherMethod,
+            "文字列中継: 別のメソッド名の診断は無視しない");
+        var message = Diagnostic("behavior changed");
+        check(CompatibilityContract.NormalizeStringSetterDiagnostic(message) == message,
+            "文字列中継: 探索パターン以外の文言は無視しない");
+        check(normalized != CompatibilityContract.NormalizeStringSetterDiagnostic(newDiagnostic.Replace("|ret:", "|ldc.i4.1:|ret:")),
+            "文字列中継: 診断の文字列が一致しても処理変更は検出する");
         var actualHost = typeof(FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase).Assembly;
         var duplicateContext = new System.Runtime.Loader.AssemblyLoadContext("DuplicateHost", isCollectible: true);
         try

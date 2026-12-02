@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -390,9 +390,52 @@
   <data name="WaitingForTheGameUI" xml:space="preserve">
     <value>Waiting for the game UI</value>
   </data>
-  <data name="OutfitStatus" xml:space="preserve"><value>Set: {0} ({1})</value></data>
-  <data name="OutfitComplete" xml:space="preserve"><value>Complete</value></data>
-  <data name="OutfitIncomplete" xml:space="preserve"><value>Incomplete or data unavailable</value></data>
-  <data name="Disabled" xml:space="preserve"><value>Disabled</value></data>
-  <data name="NotLoadedLabel" xml:space="preserve"><value>Not loaded</value></data>
+  <data name="OutfitStatus" xml:space="preserve">
+    <value>Set: {0} ({1})</value>
+  </data>
+  <data name="OutfitComplete" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="OutfitIncomplete" xml:space="preserve">
+    <value>Incomplete or data unavailable</value>
+  </data>
+  <data name="Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="NotLoadedLabel" xml:space="preserve">
+    <value>Not loaded</value>
+  </data>
+  <data name="PriceProviderHelp" xml:space="preserve">
+    <value>Moves supported market price details into the extra panel.</value>
+  </data>
+  <data name="GlamourProviderHelp" xml:space="preserve">
+    <value>Shows storage and outfit set status for supported items.</value>
+  </data>
+  <data name="VendorProviderHelp" xml:space="preserve">
+    <value>Shows available NPC vendors and their prices.</value>
+  </data>
+  <data name="SimpleProviderHelp" xml:space="preserve">
+    <value>Shows supported details such as item IDs and desynthesis skill.</value>
+  </data>
+  <data name="AllaganProviderHelp" xml:space="preserve">
+    <value>Shows supported storage and market details from Allagan Tools.</value>
+  </data>
+  <data name="DailyProviderHelp" xml:space="preserve">
+    <value>Shows supported vendor, market and action details from Daily Routines.</value>
+  </data>
+  <data name="PatchProviderHelp" xml:space="preserve">
+    <value>Shows the patch that introduced supported items or actions.</value>
+  </data>
+  <data name="PanelPlacement" xml:space="preserve">
+    <value>Panel placement</value>
+  </data>
+  <data name="SeparationMethod" xml:space="preserve">
+    <value>Extra information placement</value>
+  </data>
+  <data name="DisplayTargets" xml:space="preserve">
+    <value>Display targets</value>
+  </data>
+  <data name="InterfaceAndLanguage" xml:space="preserve">
+    <value>Interface and language</value>
+  </data>
 </root>
