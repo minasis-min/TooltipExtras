@@ -441,6 +441,20 @@ internal static class DailyRoutineChecks
         };
         var appendOriginal=System.Collections.Immutable.ImmutableList.Create<Delegate>(appendFormatter);
         registrationMap[typeof(ObservationCallback)]=appendOriginal;
+        var dyeSwatch=B("染料の色");
+        var dyeObserver=new DailyRoutineObservation(registrationMap,typeof(ObservationCallback),appendFormatter,
+            exclusive:()=>true,executeExclusive:false,replacement:id=>id==7?dyeSwatch:null);
+        mods=[];
+        using(var scope=dyeObserver.Begin(7))
+        {
+            if(scope==null)throw new InvalidOperationException("Dye preview proxy was not installed");
+            var dyeProxy=(ObservationCallback)((System.Collections.Immutable.ImmutableList<Delegate>)registrationMap[typeof(ObservationCallback)]!)[0];
+            dyeProxy(ObservationKind.Normal,8,ref mods);
+            dyeProxy(ObservationKind.Normal,7,ref mods);
+        }
+        check(!dyeObserver.Failed&&sourceCalls==0&&mods.Count==0&&dyeObserver.Outputs.Count==1
+            &&dyeObserver.Outputs[0]==dyeSwatch&&ReferenceEquals(registrationMap[typeof(ObservationCallback)],appendOriginal),
+            "DR染料プレビュー: 現在の対象だけTEへ出力し、元処理を呼ばず登録を復元する");
         var appendObserver=new DailyRoutineObservation(registrationMap,typeof(ObservationCallback),appendFormatter,
             (operation,text)=>operation==2?CapturedText.TrimPresentationEdges(text):null);
         // Reproduce the audited manager's cache behavior: an append causes its

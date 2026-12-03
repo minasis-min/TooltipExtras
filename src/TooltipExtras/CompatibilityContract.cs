@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 namespace TooltipExtras;
 
-internal sealed record CompatibilityEntry(string Group, string Assembly, string Type, string Kind, string Member, string Expected);
+internal sealed record CompatibilityEntry(string Group, string Assembly, string Type, string Kind, string Member, string Expected, string? Alternative = null);
 internal sealed record CompatibilityResult(bool Allowed, string Reason)
 {
     public static CompatibilityResult Success => new(true, "互換性あり");
@@ -18,6 +18,7 @@ internal static class CompatibilityContract
         "property" => Property(type, member),
         "methods" => Methods(type, member, false),
         "body" => Methods(type, member, true),
+        "daily-dispatch" => DailyDispatch(type, member),
         "operation" => Operation(type, member),
         "operation-overload" => OperationOverload(type, member),
         "allagan-dispatch" => AllaganDispatch(type, member),
@@ -41,6 +42,14 @@ internal static class CompatibilityContract
         var methods = (name==".ctor"?type.GetConstructors(Flags).Cast<MethodBase>():type.GetMethods(Flags).Where(m => m.Name == name).Cast<MethodBase>()).OrderBy(MethodCompatibility.Member, StringComparer.Ordinal).ToArray();
         if (methods.Length == 0) throw new MissingMethodException(type.FullName, name);
         return string.Join(";", methods.Select(m => MethodCompatibility.Member(m) + (body ? ":" + MethodCompatibility.Fingerprint(m) : "")));
+    }
+    private static string DailyDispatch(Type type, string name)
+    {
+        var method = type.GetMethods(Flags).Single(m => m.Name == name);
+        var body = Methods(type, name, true);
+        var helper = MethodCompatibility.Calls(method).OfType<MethodInfo>().Distinct().SingleOrDefault(m =>
+            m.DeclaringType?.FullName == "OmenTools.Extensions.SeStringBuilderExtension" && m.Name == "Rent");
+        return helper == null ? body : body + ":" + MethodCompatibility.Fingerprint(helper);
     }
     // TE relays the tweaks, not this detour or its native original. Compare the
     // dispatch control flow and array arguments, allowing the reviewed null guard,
@@ -104,7 +113,7 @@ internal static class CompatibilityContract
                     ? (entry.Member==".ctor"?type.GetConstructors(Flags).Cast<MethodBase>():type.GetMethods(Flags).Where(m=>m.Name==entry.Member).Cast<MethodBase>())
                         .Select(MethodCompatibility.Member).Contains(entry.Expected,StringComparer.Ordinal)?entry.Expected:"必要な署名がありません"
                     : Value(type, entry.Kind, entry.Member);
-                if (actual != entry.Expected) return new(false, $"非互換: {entry.Type}.{entry.Member} ({entry.Kind}) / 期待={entry.Expected} / 実際={actual}");
+                if (actual != entry.Expected && actual != entry.Alternative) return new(false, $"非互換: {entry.Type}.{entry.Member} ({entry.Kind}) / 期待={entry.Expected} / 実際={actual}");
             }
             catch (Exception ex) { return new(false, $"確認失敗: {entry.Type}.{entry.Member} / {ex.GetBaseException().GetType().Name}: {ex.GetBaseException().Message}"); }
         }

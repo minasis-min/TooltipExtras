@@ -1627,9 +1627,10 @@
     "Group": "DailyItemProvider",
     "Assembly": "OmenTools",
     "Type": "OmenTools.OmenService.TooltipManager",
-    "Kind": "body",
+    "Kind": "daily-dispatch",
     "Member": "OnItemDetailUpdate",
-    "Expected": "instance OmenTools.OmenService.TooltipManager.OnItemDetailUpdate(Dalamud.Game.Addon.Lifecycle.AddonEvent,Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonArgs):System.Void:069C2F4A84C3E3473A17539BB79C2BCE4E65873BCF372494CAF1B18DE3825413"
+    "Expected": "instance OmenTools.OmenService.TooltipManager.OnItemDetailUpdate(Dalamud.Game.Addon.Lifecycle.AddonEvent,Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonArgs):System.Void:069C2F4A84C3E3473A17539BB79C2BCE4E65873BCF372494CAF1B18DE3825413",
+    "Alternative": "instance OmenTools.OmenService.TooltipManager.OnItemDetailUpdate(Dalamud.Game.Addon.Lifecycle.AddonEvent,Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonArgs):System.Void:D79FDBCB44483EF1EAF1FF72B6009721A9062ABBB43A55F7A3EA2830F6AF3AA1:C2A72D8B6DD4036C8456613A49975EFA7D762CAB8A0C5E000D4A6D172155B8D0"
   },
   {
     "Group": "DailyItemProvider",
@@ -1659,9 +1660,10 @@
     "Group": "DailyActionProvider",
     "Assembly": "OmenTools",
     "Type": "OmenTools.OmenService.TooltipManager",
-    "Kind": "body",
+    "Kind": "daily-dispatch",
     "Member": "OnActionDetailUpdate",
-    "Expected": "instance OmenTools.OmenService.TooltipManager.OnActionDetailUpdate(Dalamud.Game.Addon.Lifecycle.AddonEvent,Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonArgs):System.Void:267267BD253DE4D9FFE1E72F6379660B220D2A8BE30B20D631B82DC77672C774"
+    "Expected": "instance OmenTools.OmenService.TooltipManager.OnActionDetailUpdate(Dalamud.Game.Addon.Lifecycle.AddonEvent,Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonArgs):System.Void:267267BD253DE4D9FFE1E72F6379660B220D2A8BE30B20D631B82DC77672C774",
+    "Alternative": "instance OmenTools.OmenService.TooltipManager.OnActionDetailUpdate(Dalamud.Game.Addon.Lifecycle.AddonEvent,Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonArgs):System.Void:23200E0E8BCCA1949563F67E0412E0763A40E29940F33931ACB3211312A33B95:C2A72D8B6DD4036C8456613A49975EFA7D762CAB8A0C5E000D4A6D172155B8D0"
   },
   {
     "Group": "DailyActionProvider",

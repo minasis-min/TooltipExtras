@@ -106,7 +106,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             allagan.Exclusive=()=>settings.ExclusiveOutput;allagan.Sink=stringSink;allagan.Rejected=rejectedText;
             rollback.Add(("Allagan", allagan.Dispose));
             daily=new(lifecycle,framework,()=>Available&&settings.Items&&settings.DailyRoutines,
-                ()=>(gui.HoveredItem,(nint)Addon(TooltipKind.Item)));
+                ()=>(gui.HoveredItem,(nint)Addon(TooltipKind.Item)))
+                { DyePreview = new DailyDyePreview(data).Get };
             rollback.Add(("Daily Routines",daily.Dispose));
             dailyActions=new(lifecycle,framework,()=>Available&&settings.Actions&&settings.DailyRoutines,
                 ()=>(gui.HoveredAction.ActionId,(nint)Addon(TooltipKind.Action)),TooltipKind.Action,()=>(int)gui.HoveredAction.DetailKind);

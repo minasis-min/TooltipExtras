@@ -27,12 +27,14 @@ internal sealed class DailyRoutineObservation
     public int Withheld {get;private set;}
     public bool Failed;
     public Action<int?,string,byte[]?>? Rejected {get;set;}
-    public DailyRoutineObservation(IDictionary methods,Type callbackType,Delegate original,Func<int,byte[],byte[]?>? separate=null,Func<bool>? exclusive=null,Func<int,int,byte[],byte[]?>? route=null,bool action=false,bool executeExclusive=true)
+    private readonly Func<ulong,byte[]?>? replacement;
+    public DailyRoutineObservation(IDictionary methods,Type callbackType,Delegate original,Func<int,byte[],byte[]?>? separate=null,Func<bool>? exclusive=null,Func<int,int,byte[],byte[]?>? route=null,bool action=false,bool executeExclusive=true,Func<ulong,byte[]?>? replacement=null)
     {
         this.methods=methods as ConcurrentDictionary<Type,ImmutableList<Delegate>>??throw new NotSupportedException("DR registration dictionary");
         this.callbackType=callbackType;this.original=original;
         this.separate=separate;
         this.exclusive=exclusive;this.route=route;this.action=action;
+        this.replacement=replacement;
         var invoke=callbackType.GetMethod("Invoke")!;
         var p=invoke.GetParameters().Select(x=>Expression.Parameter(x.ParameterType)).ToArray();
         if(p.Length!=3||!p[2].IsByRef||invoke.ReturnType!=typeof(void))throw new NotSupportedException("DR observation signature");
@@ -53,9 +55,11 @@ internal sealed class DailyRoutineObservation
                     Expression.Convert(p[0],typeof(ulong)),p[1],Expression.Convert(p[2],typeof(object)))),
                 Expression.Block(Expression.Assign(p[2],incoming),Expression.Empty())),
                 Expression.Catch(typeof(Exception),Expression.Block(Expression.Assign(Expression.Field(self,nameof(Failed)),Expression.Constant(true)),Expression.Rethrow()))));
+        var replacementCall=Expression.Call(self,typeof(DailyRoutineObservation).GetMethod(nameof(ReplaceOrWithhold),BindingFlags.Instance|BindingFlags.NonPublic)!,
+            Expression.Convert(p[0],typeof(ulong)),p[1]);
         proxy=Expression.Lambda(callbackType,Expression.IfThen(Expression.Field(self,nameof(active)),
             Expression.IfThenElse(Expression.Call(self,typeof(DailyRoutineObservation).GetMethod(nameof(IsExclusive),BindingFlags.Instance|BindingFlags.NonPublic)!),
-                executeExclusive?isolated:Expression.Call(self,typeof(DailyRoutineObservation).GetMethod(nameof(Withhold),BindingFlags.Instance|BindingFlags.NonPublic)!),legacy)),p).Compile();
+                executeExclusive?isolated:replacementCall,legacy)),p).Compile();
     }
     public IDisposable? Begin(ulong target)
     {
@@ -68,6 +72,20 @@ internal sealed class DailyRoutineObservation
         return new Scope(this,list,replacement);
     }
     private bool IsExclusive()=>exclusive?.Invoke()==true;
+    private void ReplaceOrWithhold(ulong kind,uint item)
+    {
+        if(replacement==null){Withhold();return;}
+        if(!active||item+kind!=expected)return;
+        try
+        {
+            if(replacement(expected) is {Length:>0 and <=32768} preview)Outputs.Add(preview);
+        }
+        catch
+        {
+            Failed=true;
+            Rejected?.Invoke(null,"染料の色情報を読み込めませんでした",null);
+        }
+    }
     private void Withhold(){Failed=true;Rejected?.Invoke(null,"未対応の生成処理は実行せず追記を保留しました",null);}
     private void ObserveExclusive(ulong kind,uint item,object modifications)
     {

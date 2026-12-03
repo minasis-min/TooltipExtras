@@ -37,6 +37,10 @@ internal sealed class DailyRoutineIdentity(Assembly assembly,bool action,IReadOn
     {
         ("yhFrDfCXWuD97GBpwv2.zCIPLZCRxaLYtCHVJu9", "upbCC3EGr7") => 0,
         ("iSg81xWWtvn2t1rQ9oi.u5B428WulxbQ7G0rrid", "FJiWzyEx7d") => 2,
+        ("iMP6bbfoVNqtrXcmv4m.qUmrmtfWiVeqQECiA0q", "SRufEnqQS5") => 0,
+        ("jqx5kKiYkp0wGqf9fhR.Mthb0uiFR0M0Psijggq", "EhjnLXuobu") => 1,
+        // Registered dye preview from DR 2.3.0.0. TE supplies its own colour swatch.
+        ("RSlDHt8hILd0oj48ESQ.tGL5VT80fKnhBOM8PyA", "XD88yJgYiG") => 4,
         _ => -1
     };
 

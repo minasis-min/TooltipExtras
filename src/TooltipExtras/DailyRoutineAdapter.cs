@@ -39,6 +39,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
     private byte[]? sourceDescription;
     private IReadOnlyDictionary<int,byte[]>? sourceBaselines;
     public Func<bool> Exclusive {get;set;}=()=>false;
+    public Func<ulong,byte[]?>? DyePreview {get;init;}
     public RejectedTextLog? Rejected {get;set;}
     public long WithheldOperations {get;private set;}
     public long OutputFailures {get;private set;}
@@ -46,6 +47,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
     private object? capturedRegistrations;
     private IAddonLifecycle.AddonEventDelegate? original;
     private bool stopped=true,busy,failed,hostChecked;
+    private CompatibilityResult? legacyLayout;
     private long nextAttempt;
     private ulong item;
     private nint addon;
@@ -73,7 +75,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
     }
     public DailyRoutineLayout.LiveGeometry? InspectLayout(bool measure=true)
     {
-        if(action||stopped||!allowed()||relay?.Active is not true||!framework.IsInFrameworkUpdateThread)return null;
+        if(action||legacyLayout?.Allowed!=true||stopped||!allowed()||relay?.Active is not true||!framework.IsInFrameworkUpdateThread)return null;
         var key=context();
         return item!=0&&item==key.Id&&addon==key.Addon?DailyRoutineLayout.Inspect(key.Addon,measure):null;
     }
@@ -99,11 +101,17 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
                 "OmenTools"=>omen?.GetType(name),"DailyRoutines.ModulesPublic"=>modules?.GetType(name),"DailyRoutines"=>core?.GetType(name),_=>null};
             if(!hostChecked)
             {
-                foreach(var group in new[]{"AllaganNative","DailyRelayHost","DailyRelayNative"})
+                foreach(var group in new[]{"DailyRelayHost","DailyRelayNative","DiagnosticsNative"})
                 {var result=CompatibilityContract.Check(contracts,group,Resolve);if(!result.Allowed)throw new NotSupportedException(result.Reason);}
-                if(!action){var result=CompatibilityContract.Check(contracts,"DailyLayoutNative",Resolve);if(!result.Allowed)throw new NotSupportedException(result.Reason);}
+                if(!action)
+                {
+                    legacyLayout=CompatibilityContract.Check(contracts,"AllaganNative",Resolve);
+                    if(legacyLayout.Allowed)legacyLayout=CompatibilityContract.Check(contracts,"DailyLayoutNative",Resolve);
+                }
                 hostChecked=true;
             }
+            if(!action&&!Exclusive()&&legacyLayout is {Allowed:false} layout)
+                throw new NotSupportedException(layout.Reason);
             var service=Field(lifecycle,"addonLifecycleService");
             if(Field(service,"isInvokingListeners") is true){Status="イベント終了待ち";return;}
             var events=(IDictionary)service.GetType().GetProperty("EventListeners",Flags)!.GetValue(service)!;
@@ -163,11 +171,13 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
                 foreach(var stale in featureStates.Keys.Where(name=>name!="分解情報の文言"&&!activeGroups.Contains(name)).ToArray())featureStates.Remove(stale);
                 var check=DailyFormatterCompatibility.Check(contracts,callback.Method,action,Resolve,role);
                 var executable=check.Allowed&&role is >=0 and <=3;
-                featureStates[group]=executable?"署名と出力命令を確認して分離":check.Allowed?"文字以外の処理は保留":check.Reason;
+                var dyePreview=check.Allowed&&role==4;
+                featureStates[group]=executable?"署名と出力命令を確認して分離":dyePreview?"染料の色をゲームデータからTEに表示":check.Reason;
                 FeatureStatus=string.Join(" / ",featureStates.Select(pair=>pair.Key+": "+pair.Value));
                 var renamed=!action&&DailyRoutineIdentity.RenamedItemRole(callback.Method)>=0;
                 if(Exclusive())return new DailyRoutineObservation(dictionary,callbackType,callback,null,Exclusive,
-                    renamed?(field,operation,text)=>RouteRenamedExclusive(role,field,operation,text):RouteExclusive,action,executable)
+                    renamed?(field,operation,text)=>RouteRenamedExclusive(role,field,operation,text):RouteExclusive,action,executable,
+                    replacement:dyePreview?DyePreview:null)
                     {Rejected=(field,reason,text)=>Rejected?.Record("Daily Routines / "+callback.Method.DeclaringType?.Name,field,reason,text)};
                 if(!check.Allowed)return null;
                 if(action)return null;
@@ -201,7 +211,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
     }
     private byte[]? RouteRenamedExclusive(int role,int field,int operation,byte[] text)
     {
-        if(role==0) return field==13&&operation==2?CapturedText.TrimPresentationEdges(text):null;
+        if(role is 0 or 1) return field==13&&operation==2?CapturedText.TrimPresentationEdges(text):null;
         if(role!=2||operation!=0||field is not (13 or 35))return null;
         var baseline=sourceBaselines?.GetValueOrDefault(field)??[];
         return DailyRoutineText.ExtractRenamedSalvage(field,baseline,text)
@@ -228,6 +238,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
         // Original registration remains untouched in the DR scoped service. An
         // unregister marks it immediately, even before host deferred removal runs.
         if(relay?.Active is not true)return;
+        if(!action&&!Exclusive()&&legacyLayout?.Allowed!=true){source(type,args);return;}
         if(stopped||busy||!allowed()||!framework.IsInFrameworkUpdateThread){if(stopped)Clear();if(!Exclusive()||!allowed())source(type,args);return;}
         var key=context();
         if(type!=AddonEvent.PreRequestedUpdate||args is not AddonRequestedUpdateArgs update||key.Id==0||key.Addon!=args.Addon.Address)
