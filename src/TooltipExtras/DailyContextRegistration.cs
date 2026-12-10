@@ -1,0 +1,51 @@
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace TooltipExtras;
+
+internal enum DailyContextRole { None, NpcVendor, Market, Dye }
+
+internal static class DailyContextRegistration
+{
+    private const BindingFlags DeclaredFields = BindingFlags.DeclaredOnly | BindingFlags.Public
+        | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+
+    internal static DailyContextRole Identify(MethodInfo method, Type parameter)
+    {
+        var owner = method.DeclaringType;
+        if (owner == null || owner.Assembly.GetName().Name != "DailyRoutines.ModulesPublic"
+            || owner.BaseType?.FullName != "DailyRoutines.Module.Abstractions.ModuleBase"
+            || method.ReturnType != typeof(void) || method.IsGenericMethod
+            || method.GetParameters() is not [{ ParameterType: var actual }] || actual != parameter
+            || parameter.Assembly.GetName().Name != "OmenTools"
+            || parameter.FullName is not ("OmenTools.OmenService.Contexts.ItemTooltipContext"
+                or "OmenTools.OmenService.Contexts.ItemTooltipSnapshot"))
+            return DailyContextRole.None;
+
+        // Small, role-specific metadata contracts verified against 2.3.1.1 and
+        // 2.3.1.2. Erase only this module's own and immediate nested type names.
+        // Unrelated names, full assembly versions and metadata tokens are not keys.
+        var fields = owner.GetFields(DeclaredFields)
+            .Select(f => f.IsStatic + ":" + FieldShape(f.FieldType, owner))
+            .Order(StringComparer.Ordinal);
+        var shape = method.IsStatic + ":" + parameter.Name + ":" + string.Join("|", fields);
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(shape))) switch
+        {
+            "3CDD438DFD8F1BA7013E7C3865E2C7DA8B61FAD4E798277C55A38E45DD949F98" => DailyContextRole.NpcVendor,
+            "869CFB23747AE6008C9E4CEF7F60683DDF447CC236BAC83F24664B18CB569C26" => DailyContextRole.Market,
+            "33725A351C8C1683D6DC008F3F9ED015F707FD4E3C68DD31A6B30026A4542B7F" => DailyContextRole.Dye,
+            _ => DailyContextRole.None
+        };
+    }
+
+    private static string FieldShape(Type type, Type owner)
+    {
+        if (type == owner) return "@self";
+        if (type.IsSZArray) return FieldShape(type.GetElementType()!, owner) + "[]";
+        if (type.IsGenericType) return type.GetGenericTypeDefinition().FullName + "["
+            + string.Join(",", type.GetGenericArguments().Select(t => FieldShape(t, owner))) + "]";
+        if (type.DeclaringType == owner) return "@nested";
+        return type.FullName ?? throw new NotSupportedException("DR field shape");
+    }
+}

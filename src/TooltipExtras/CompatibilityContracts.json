@@ -2528,5 +2528,69 @@
     "Kind": "operation",
     "Member": "ActionDetailRefresh",
     "Expected": "instance SimpleTweaksPlugin.Tweaks.Tooltips.ShowItemID.ActionDetailRefresh(FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase*):System.Void:CBFED5D63025BA8F9E384076F4C64EA9D91F3D2E9BBF055821421FC749CCAA4F"
+  },
+  {
+    "Group": "DailyContextItem",
+    "Assembly": "OmenTools",
+    "Type": "OmenTools.OmenService.Adapters.ItemTooltipAdapter",
+    "Kind": "body",
+    "Member": "OnPreRequestedUpdate",
+    "Expected": "instance OmenTools.OmenService.Adapters.ItemTooltipAdapter.OnPreRequestedUpdate(Dalamud.Game.Addon.Lifecycle.AddonEvent,Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonArgs):System.Void:7A9828E04D6F8265F40583C3E3E678C5CFF359393ADB1E7AE1939FAA00EB21FB"
+  },
+  {
+    "Group": "DailyContextItem",
+    "Assembly": "OmenTools",
+    "Type": "OmenTools.OmenService.Adapters.ItemTooltipAdapter",
+    "Kind": "body",
+    "Member": "HandleFullUpdate",
+    "Expected": "instance OmenTools.OmenService.Adapters.ItemTooltipAdapter.HandleFullUpdate(FFXIVClientStructs.FFXIV.Component.GUI.NumberArrayData*,FFXIVClientStructs.FFXIV.Component.GUI.StringArrayData*):System.Void:B7EF76EA00120C66216E9467A1ACA51CABFAAEB5A69141346D9203324A1B2D6D"
+  },
+  {
+    "Group": "DailyContextItem",
+    "Assembly": "OmenTools",
+    "Type": "OmenTools.OmenService.Adapters.ItemTooltipAdapter",
+    "Kind": "body",
+    "Member": "HandleQuantityUpdate",
+    "Expected": "instance OmenTools.OmenService.Adapters.ItemTooltipAdapter.HandleQuantityUpdate(FFXIVClientStructs.FFXIV.Component.GUI.StringArrayData*):System.Void:05F18338FA79A8A217307193351C13C908B6DC1A9324A8CBDF4BBA2AB05EB5E8"
+  },
+  {
+    "Group": "DailyContextItem",
+    "Assembly": "OmenTools",
+    "Type": "OmenTools.OmenService.Contexts.ItemTooltipContext",
+    "Kind": "body",
+    "Member": ".ctor",
+    "Expected": "instance OmenTools.OmenService.Contexts.ItemTooltipContext..ctor(OmenTools.OmenService.Contexts.ItemTooltipSnapshot,OmenTools.OmenService.TooltipItemGroupFlags,Lumina.Text.ReadOnly.ReadOnlySeString[]):9D91420923F564098725072236E9F535D28F498FB2ED8D048FD22B819606AA07"
+  },
+  {
+    "Group": "DailyContextItem",
+    "Assembly": "OmenTools",
+    "Type": "OmenTools.OmenService.Contexts.ItemTooltipContext",
+    "Kind": "body",
+    "Member": "get_RawItemID",
+    "Expected": "instance OmenTools.OmenService.Contexts.ItemTooltipContext.get_RawItemID():System.UInt32:37604CD4660398318A8108FA42175BFF65E7E4F64CCF1CD826D7AD701EA2F59D"
+  },
+  {
+    "Group": "DailyContextItem",
+    "Assembly": "OmenTools",
+    "Type": "OmenTools.OmenService.Contexts.ItemTooltipContext",
+    "Kind": "body",
+    "Member": "get_Editors",
+    "Expected": "instance OmenTools.OmenService.Contexts.ItemTooltipContext.get_Editors():System.Collections.Generic.IReadOnlyDictionary`2<OmenTools.OmenService.TooltipItemField,OmenTools.OmenService.Core.TooltipFieldEditor>:04FD5C813668FA1796B1905280C31F46AE84C28A9977BDE805D845F33870847A"
+  },
+  {
+    "Group": "DailyContextItem",
+    "Assembly": "OmenTools",
+    "Type": "OmenTools.OmenService.Core.TooltipHandlerRegistry`1",
+    "Kind": "body",
+    "Member": "Snapshot",
+    "Expected": "instance OmenTools.OmenService.Core.TooltipHandlerRegistry`1<!0>.Snapshot():System.Collections.Immutable.ImmutableArray`1<!0>:E460C742F1AF9C27593B9B8DA9AACE9F19D8CD4B700DC3F1CBE97ADBA85E0D8C"
+  },
+  {
+    "Group": "DailyContextItem",
+    "Assembly": "OmenTools",
+    "Type": "OmenTools.OmenService.Core.TooltipFieldEditor",
+    "Kind": "body",
+    "Member": "BuildReadOnlySeString",
+    "Expected": "instance OmenTools.OmenService.Core.TooltipFieldEditor.BuildReadOnlySeString():Lumina.Text.ReadOnly.ReadOnlySeString:E0F303A34B18A341BFAE87559962849D0C05A8369D8E319E4630D0D4EA6EE86D"
   }
 ]

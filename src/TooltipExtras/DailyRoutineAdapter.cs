@@ -36,6 +36,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
     private string? nonGearMacro;
     private DailyRoutineText.NonGearPattern? nonGearPattern;
     private DailyRoutineCallbacks? callbacks;
+    private DailyContextRelay? contextRelay;
     private byte[]? sourceDescription;
     private IReadOnlyDictionary<int,byte[]>? sourceBaselines;
     public Func<bool> Exclusive {get;set;}=()=>false;
@@ -75,7 +76,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
     }
     public DailyRoutineLayout.LiveGeometry? InspectLayout(bool measure=true)
     {
-        if(action||legacyLayout?.Allowed!=true||stopped||!allowed()||relay?.Active is not true||!framework.IsInFrameworkUpdateThread)return null;
+        if(action||contextRelay!=null||legacyLayout?.Allowed!=true||stopped||!allowed()||relay?.Active is not true||!framework.IsInFrameworkUpdateThread)return null;
         var key=context();
         return item!=0&&item==key.Id&&addon==key.Addon?DailyRoutineLayout.Inspect(key.Addon,measure):null;
     }
@@ -117,13 +118,33 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
             var events=(IDictionary)service.GetType().GetProperty("EventListeners",Flags)!.GetValue(service)!;
             if(events[AddonEvent.PreRequestedUpdate] is not IDictionary names||names[AddonName] is not IEnumerable set)
             {Status="元のイベント登録待ち";return;}
-            var candidates=set.Cast<object>().Where(entry=>entry.GetType().GetProperty("IsRequestedToClear",Flags)!.GetValue(entry) is false&&entry.GetType().GetProperty("FunctionDelegate")!.GetValue(entry) is Delegate d&&d.Target?.GetType().FullName=="OmenTools.OmenService.TooltipManager"&&d.Target.GetType().Assembly.GetName().Name=="OmenTools"&&d.Method.Name==CallbackName&&HasSourceProducer(d.Target)).ToArray();
+            bool Modern(Delegate d)=>!action&&d.Target?.GetType().FullName=="OmenTools.OmenService.Adapters.ItemTooltipAdapter"
+                &&d.Method.Name=="OnPreRequestedUpdate";
+            var candidates=set.Cast<object>().Where(entry=>entry.GetType().GetProperty("IsRequestedToClear",Flags)!.GetValue(entry) is false
+                &&entry.GetType().GetProperty("FunctionDelegate")!.GetValue(entry) is Delegate d
+                &&d.Target?.GetType().Assembly.GetName().Name=="OmenTools"
+                &&(Modern(d)||d.Target.GetType().FullName=="OmenTools.OmenService.TooltipManager"&&d.Method.Name==CallbackName&&HasSourceProducer(d.Target))).ToArray();
             if(candidates.Length!=1){Status="元のイベント登録が一意になるまで待機";return;}
             var source=candidates[0];
             original=(IAddonLifecycle.AddonEventDelegate)source.GetType().GetProperty("FunctionDelegate")!.GetValue(source)!;
             manager=original.Target!;
             callbacks=null;nonGearMacro=null;nonGearPattern=null;
             omen=manager.GetType().Assembly;
+            if(Modern(original))
+            {
+                var contract=CompatibilityContract.Check(contracts,"DailyContextItem",Resolve);
+                if(!contract.Allowed)throw new NotSupportedException(contract.Reason);
+                var modern=new DailyContextRelay(manager,DyePreview);
+                if(!modern.HasSource){Status="対象機能の登録待ち";return;}
+                var sourceConstructor=source.GetType().GetConstructors(Flags).Single();
+                var replacement=sourceConstructor.Invoke([AddonEvent.PreRequestedUpdate,AddonName,new IAddonLifecycle.AddonEventDelegate(InvokeContext)]);
+                contextRelay=modern;
+                stopped=false;
+                relay=new(set,source,replacement);
+                hostService=service;
+                Status="DRのコンテキスト方式に接続済み";
+                return;
+            }
             methods=manager.GetType().GetField("methodsCollection",Flags)!;
             originals=manager.GetType().GetField(action?"actionOriginalTexts":"itemOriginalTexts",Flags)!;
             if(originals.FieldType!=typeof(ReadOnlySeString[]))throw new NotSupportedException("元本文の文字列型が未対応です");
@@ -443,6 +464,44 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
         }
         finally{busy=false;}
     }
+    private void InvokeContext(AddonEvent type, AddonArgs args)
+    {
+        var source = original!;
+        var modern = contextRelay!;
+        if (relay?.Active != true) return;
+        var key = context();
+        if (stopped || busy || !allowed() || !framework.IsInFrameworkUpdateThread
+            || type != AddonEvent.PreRequestedUpdate || key.Id == 0 || key.Addon != args.Addon.Address)
+        {
+            source(type,args);
+            return;
+        }
+        busy = true;
+        var dispatched = false;
+        try
+        {
+            var registrations = modern.Identity;
+            var bytes = modern.Capture(key.Id, Exclusive(), () => { dispatched = true; source(type,args); }, out var updated);
+            FeatureStatus = modern.RegistrationStatus;
+            if (!updated) return;
+            Clear();
+            Calls++;
+            if (modern.Failed) OutputFailures++;
+            if (bytes != null && context() == key && Equals(registrations, modern.Identity))
+            {
+                Publish(key.Id,key.Addon,detailKind(),registrations,bytes,true);
+                Status="DRの追加情報をTEへ分離済み";
+            }
+        }
+        catch (Exception ex)
+        {
+            Clear();
+            OutputFailures++;
+            Status="DR分離を保留: "+ex.GetBaseException().Message;
+            if (!dispatched) source(type,args);
+        }
+        finally { busy = false; }
+    }
     public void CompleteRequested(AddonArgs args)
     {
         if(!requested.Pending)return;
@@ -463,7 +522,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
         catch(Exception ex){Rejections++;failed=stopped=true;Status="DR分離停止: "+ex.GetBaseException().Message;}
         finally{busy=false;}
     }
-    private object? Registrations()=>callbacks!=null?callbacks.Current:((IDictionary)methods!.GetValue(manager)!)[callbackType!];
+    private object? Registrations()=>contextRelay!=null?contextRelay.Identity:callbacks!=null?callbacks.Current:((IDictionary)methods!.GetValue(manager)!)[callbackType!];
     private bool HasSourceProducer(object target)
     {
         if(target.GetType().GetField("methodsCollection",Flags)?.GetValue(target) is not IDictionary dictionary)return false;
@@ -486,7 +545,8 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
     {strings->SetValue(field,value,false,true,false);}
     private static byte[] Terminate(byte[] value){var result=new byte[value.Length+1];value.CopyTo(result,0);return result;}
     public byte[]? Get(ulong id,nint address)
-    {if(!allowed()||relay?.Active is not true||item!=id||addon!=address||capturedDetailKind!=detailKind()||!ReferenceEquals(capturedRegistrations,Registrations()))Clear();return content;}
+    {if(!allowed()||relay?.Active is not true||item!=id||addon!=address||capturedDetailKind!=detailKind()
+        ||(contextRelay!=null? !Equals(capturedRegistrations,Registrations()):!ReferenceEquals(capturedRegistrations,Registrations())))Clear();return content;}
     public void Clear(){requested.Clear();content=null;item=0;addon=0;capturedRegistrations=null;}
     public void Dispose()
     {
@@ -503,7 +563,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
             if(pendingService!=null&&Field(pendingService,"isInvokingListeners") is true)
             {_=framework.RunOnTick(Detach,delayTicks:1);return;}
             var active=pending.Active;pending.Dispose();
-            if(ReferenceEquals(relay,pending)){relay=null;refreshMethod=null;callbacks=null;sourceLanguage=null;sourceColon=null;nonGearMacro=null;nonGearPattern=null;}
+            if(ReferenceEquals(relay,pending)){relay=null;refreshMethod=null;callbacks=null;contextRelay=null;sourceLanguage=null;sourceColon=null;nonGearMacro=null;nonGearPattern=null;}
             if(active)try{if(pendingManager!=null)pendingRefresh?.Invoke(pendingManager,null);}catch{/* Display regenerates on the next natural update. */}
         }
         if(framework.IsInFrameworkUpdateThread)Detach();else _=framework.RunOnFrameworkThread(Detach);
