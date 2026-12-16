@@ -133,7 +133,14 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
             if(Modern(original))
             {
                 var contract=CompatibilityContract.Check(contracts,"DailyContextItem",Resolve);
-                if(!contract.Allowed)throw new NotSupportedException(contract.Reason);
+                if(!contract.Allowed)
+                {
+                    // 2.3.2 restores the original arrays after native dispatch.
+                    // Verify one complete profile, not a mix of old and new members.
+                    var restoreFrameContract=CompatibilityContract.Check(contracts,"DailyContextItemRestoreFrame",Resolve);
+                    if(!restoreFrameContract.Allowed)
+                        throw new NotSupportedException(contract.Reason+" / "+restoreFrameContract.Reason);
+                }
                 var modern=new DailyContextRelay(manager,DyePreview);
                 if(!modern.HasSource){Status="対象機能の登録待ち";return;}
                 var sourceConstructor=source.GetType().GetConstructors(Flags).Single();

@@ -24,7 +24,7 @@ internal static class DailyContextRegistration
             return DailyContextRole.None;
 
         // Small, role-specific metadata contracts verified against 2.3.1.1 and
-        // 2.3.1.2. Erase only this module's own and immediate nested type names.
+        // 2.3.1.2 / 2.3.2.0. Erase only this module's own and immediate nested type names.
         // Unrelated names, full assembly versions and metadata tokens are not keys.
         var fields = owner.GetFields(DeclaredFields)
             .Select(f => f.IsStatic + ":" + FieldShape(f.FieldType, owner))
@@ -33,7 +33,8 @@ internal static class DailyContextRegistration
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(shape))) switch
         {
             "3CDD438DFD8F1BA7013E7C3865E2C7DA8B61FAD4E798277C55A38E45DD949F98" => DailyContextRole.NpcVendor,
-            "869CFB23747AE6008C9E4CEF7F60683DDF447CC236BAC83F24664B18CB569C26" => DailyContextRole.Market,
+            "869CFB23747AE6008C9E4CEF7F60683DDF447CC236BAC83F24664B18CB569C26" or
+            "21AA26D2B46CCEFB04C69A8365DA6A5ECF6688417B5BE6D767E870F629565B5D" => DailyContextRole.Market,
             "33725A351C8C1683D6DC008F3F9ED015F707FD4E3C68DD31A6B30026A4542B7F" => DailyContextRole.Dye,
             _ => DailyContextRole.None
         };
