@@ -16,6 +16,17 @@ internal static class DailyRoutineChecks
     public delegate void ObservationCallback(ObservationKind kind,uint item,ref List<ObservedModification> modifications);
     public static void Run(Action<bool,string> check)
     {
+        const string host="Dalamud.Game.Addon.Lifecycle.AddonLifecycle";
+        const string closure=host+"+<>c__DisplayClass18_0";
+        const string read="|ldloc.0:|ldfld:"+closure+".listener:"+host+"EventListener";
+        const string mark="|ldc.i4.1:|callvirt:instance "+host+"EventListener.set_IsRequestedToClear(System.Boolean):System.Void";
+        const string old=closure+":False"+read+mark+"|brfalse::30|ret:";
+        const string guarded=closure+":False"+read+"|brtrue::12|ret:"+read+mark+"|brfalse::34|ret:";
+        static string Normalize(string value)=>CompatibilityContract.NormalizeListenerRelease(value);
+        check(Normalize(guarded)==old && Normalize(old)==old,"DR: null登録の早期終了だけを許容");
+        check(Normalize(guarded.Replace("Class18_", "Class39_"))==old,"DR: 生成クラスの番号変更を許容");
+        check(Normalize(guarded.Replace("i4.1","i4.0"))!=old,"DR: 解除フラグ変更は拒否");
+        check(Normalize(guarded.Replace("::34","::30"))!=old && Normalize(guarded.Replace("::12","::13"))!=old,"DR: 解除経路の分岐変更は拒否");
         var original=new Listener();var proxy=new Listener();var other=new Listener();var set=new HashSet<Listener>{original,other};
         using(var relay=new ListenerRelay(set,original,proxy))
         {
@@ -28,11 +39,31 @@ internal static class DailyRoutineChecks
         {original.IsRequestedToClear=true;check(!relay.Active,"DR: 元delegateによる解除要求を即時検出");}
         check(set.SetEquals([other]),"DR: DR側で解除済みの登録を復活させない");
         original=new();set.Add(original);
-        using(var relay=new ListenerRelay(set,original,proxy)){set.Remove(proxy);}
+        using(var relay=new ListenerRelay(set,original,proxy))
+        {
+            check(relay.Active && set.Count==2 && !set.Contains(original),"DR: 新規登録で再接続し重複なし");
+            set.Remove(proxy);
+            check(!relay.Active,"DR: 中継解除後は未接続");
+        }
         check(set.SetEquals([other]),"DR: 所有していない中継スロットを復元しない");
         var rejected=false;try{using var relay=new ListenerRelay(set,original,proxy);}catch(InvalidOperationException){rejected=true;}
         check(rejected&&set.SetEquals([other]),"DR: 元登録がなければ接続を拒否");
         byte[] B(string s)=>Encoding.UTF8.GetBytes(s);
+        check(DailyContextRegistration.IsModule("DailyRoutines.ModulesPublic") &&
+            DailyContextRegistration.IsModule("DailyRoutines.Modules") &&
+            !DailyContextRegistration.IsModule("DailyRoutines.ModulesOther"),"DR: 配布元2種類のみを許可");
+        var manual=B("軍用レーションマニュアル");
+        var sale=B("[NPC販売]\n対人戦績x3000");
+        check(DailyRoutineText.Extract(13,manual,[..manual,10,10,..sale])!.AsSpan().SequenceEqual(sale),
+            "DR: 14952 交換通貨のみでMARKETなし");
+        check(DailyRoutineText.Extract(63,[],sale)!.SequenceEqual(sale),"DR NPC: empty shop baseline");
+        check(DailyRoutineText.Extract(63,manual,[..manual,10,..sale])!.SequenceEqual(sale),"DR NPC: preserve original shop");
+        check(DailyRoutineText.Extract(63,manual,sale)==null && DailyRoutineText.Extract(63,[],[])==null &&
+            DailyRoutineText.Extract(63,[],[2,16])==null,"DR NPC: reject replacement, empty and broken payload");
+        check(DailyRoutineText.IsRollListing(B("[関連楽譜]\n[未収録] オーケストリオン譜:ただひとつの道")), "DR roll 14271");
+        check(DailyRoutineText.IsRollListing(B("[関連楽譜] [収録済] オーケストリオン譜：別の曲")), "DR roll collected");
+        check(!DailyRoutineText.IsRollListing(B("[関連楽譜]\n[NPC販売]")) &&
+            !DailyRoutineText.IsRollListing(B("[関連楽譜]\n[未収録] オーケストリオン譜:曲\n[MARKET]")), "DR roll reject mixed listing");
         var baseline=B("元の説明");var generated=B("元の説明\n\n[NPC販売]\n金額\n\n[MARKET]\n市場");
         var extra=DailyRoutineText.Extract(13,baseline,generated);
         check(extra!=null&&Encoding.UTF8.GetString(extra)=="[NPC販売]\n金額\n\n[MARKET]\n市場","DR: 完成本文の2項目を順序のまま捕捉");

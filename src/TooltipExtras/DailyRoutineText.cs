@@ -4,6 +4,19 @@ namespace TooltipExtras;
 
 internal static class DailyRoutineText
 {
+    internal static bool IsRollListing(byte[] extra)
+    {
+        // Validate plain text only. Keep the original encoded bytes for rendering.
+        var text = Dalamud.Game.Text.SeStringHandling.SeString.Parse(extra).TextValue.Trim();
+        const string heading = "[関連楽譜]";
+        if (!text.StartsWith(heading, StringComparison.Ordinal)) return false;
+        var lines = text[heading.Length..].Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return lines.Length > 0 && lines.All(line =>
+            System.Text.RegularExpressions.Regex.IsMatch(line,
+                @"\A\[(?:未収録|収録済み?)\][ \t　]*オーケストリオン譜[:：][ \t　]*\S[^\r\n]*\z",
+                System.Text.RegularExpressions.RegexOptions.NonBacktracking));
+    }
+
     public const int ShopSellingPriceFlag=524288;
     public static bool EmptyShopCandidate(bool reviewedNpc,bool arrayEmpty,bool nodeEmpty,bool nodeVisible,bool groupVisible,int flags)
         =>reviewedNpc&&arrayEmpty&&(nodeEmpty||!nodeVisible)&&(groupVisible||(flags&ShopSellingPriceFlag)!=0);
@@ -90,6 +103,27 @@ internal static class DailyRoutineText
         for(var i=0;i<before.Count;i++)if(!before[i].Matches(after[i]))return null;
         return Suffix(field,generated,after[before.Count-1].End);
     }
+    // Diagnostics only. Report relationships and parser structure, never the text contents.
+    public static string DescribeShop(byte[] baseline,byte[] generated)
+    {
+        static string ParseShape(byte[] bytes)
+        {
+            try
+            {
+                var parsed=Dalamud.Game.Text.SeStringHandling.SeString.Parse(bytes);
+                var encoded=parsed.Encode();
+                var types=string.Join(",",parsed.Payloads.GroupBy(p=>p.GetType().Name).Take(12).Select(g=>g.Key+":"+g.Count()));
+                return $"roundtrip={encoded.AsSpan().SequenceEqual(bytes)},encoded={encoded.Length},types={types},flow={Tokens(bytes)?.Count.ToString()??"invalid"}";
+            }
+            catch(Exception ex){return "parseError="+ex.GetBaseException().GetType().Name;}
+        }
+        var before=baseline.AsSpan();var after=generated.AsSpan();
+        var common=0;while(common<Math.Min(before.Length,after.Length)&&before[common]==after[common])common++;
+        var prefix=after.StartsWith(before);var suffix=after.EndsWith(before);
+        string shape=$"base={before.Length},new={after.Length},common={common},prefix={prefix},suffix={suffix},baseAt={(before.IsEmpty?0:after.IndexOf(before))},baseShape[{ParseShape(baseline)}],newShape[{ParseShape(generated)}]";
+        if(prefix)shape+=$",deltaShape[{ParseShape(generated[baseline.Length..])}]";
+        return shape;
+    }
     private static byte[]? Suffix(int field,byte[] generated,int end)
     {
         var suffix=generated.AsSpan(end);
@@ -98,6 +132,7 @@ internal static class DailyRoutineText
             while(!suffix.IsEmpty&&suffix[0] is 32 or 9)suffix=suffix[1..];
             if(suffix.IsEmpty||suffix[0]!=10&&!suffix.StartsWith(Dalamud.Game.Text.SeStringHandling.Payloads.NewLinePayload.Payload.Encode()))return null;
         }
+        if (field == 63 && (Tokens(generated) == null || Tokens(generated[end..]) is not { Count: > 0 })) return null;
         return Trim(generated.AsSpan(end).ToArray());
     }
     // Only the reviewed OptimizedSalvage callback contributes field 35. It
@@ -222,8 +257,15 @@ internal static class DailyRoutineText
         private int index,textIndex,offset;
         public static FlowCursor? Create(byte[] bytes)
         {
-            var value=Dalamud.Game.Text.SeStringHandling.SeString.Parse(bytes);
-            return value.Encode().AsSpan().SequenceEqual(bytes)?new(value.Payloads):null;
+            try
+            {
+                var value=Dalamud.Game.Text.SeStringHandling.SeString.Parse(bytes);
+                return value.Encode().AsSpan().SequenceEqual(bytes)?new(value.Payloads):null;
+            }
+            catch (Exception ex) when (ex is IOException or ArgumentException or InvalidOperationException or IndexOutOfRangeException or OverflowException)
+            {
+                return null;
+            }
         }
         public bool Next(out FlowToken token)
         {

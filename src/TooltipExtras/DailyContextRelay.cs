@@ -12,10 +12,11 @@ namespace TooltipExtras;
 internal sealed class DailyContextRelay
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    private readonly bool hasShopInfo;
     private readonly Registry edits;
     private readonly Registry shown;
     private readonly ConstructorInfo createContext;
-    private readonly PropertyInfo snapshot, flags, editors, rawItem, snapshotItem;
+    private readonly PropertyInfo snapshot, flags, editors, modified, rawItem, snapshotItem;
     private readonly FieldInfo originals;
     private readonly MethodInfo buildText;
     private readonly Func<ulong, byte[]?>? dye;
@@ -36,6 +37,7 @@ internal sealed class DailyContextRelay
         var editorType = assembly.GetType("OmenTools.OmenService.Core.TooltipFieldEditor", true)!;
         if (Convert.ToInt32(Enum.Parse(fieldType, "Description")) != 13)
             throw new NotSupportedException("DR description field");
+        hasShopInfo = Enum.GetName(fieldType, Enum.ToObject(fieldType, 63)) == "ShopInfo";
         createContext = context.GetConstructor(Flags, null, [snapshotType, groupType, typeof(ReadOnlySeString[])], null)
             ?? throw new NotSupportedException("DR context constructor");
         snapshot = RequireProperty(context, "Snapshot", snapshotType);
@@ -45,6 +47,7 @@ internal sealed class DailyContextRelay
         originals = context.GetField("originalTexts", Flags)!;
         if (originals?.FieldType != typeof(ReadOnlySeString[])) throw new NotSupportedException("DR original texts");
         editors = RequireProperty(context, "Editors", typeof(IReadOnlyDictionary<,>).MakeGenericType(fieldType, editorType));
+        modified = RequireProperty(editorType, "IsModified", typeof(bool));
         buildText = editorType.GetMethod("BuildReadOnlySeString", Flags, null, [], null)!;
         if (buildText?.ReturnType != typeof(ReadOnlySeString)) throw new NotSupportedException("DR text builder");
         this.dye = dye;
@@ -53,6 +56,7 @@ internal sealed class DailyContextRelay
     }
 
     public bool HasSource => edits.HasSource || shown.HasSource;
+    internal string? FailureStage { get; private set; }
     public bool Failed { get; private set; }
     public object Identity => (edits.Identity, shown.Identity);
 
@@ -61,6 +65,7 @@ internal sealed class DailyContextRelay
         output.Clear();
         expected = item;
         observed = Failed = false;
+        FailureStage = null;
         try
         {
             edits.Around(exclusive ? () => shown.Around(dispatch) : dispatch);
@@ -81,35 +86,78 @@ internal sealed class DailyContextRelay
             ? property : throw new NotSupportedException("DR context property: " + name);
 
     private static bool IsSource(Delegate callback) =>
-        callback.Method.DeclaringType?.Assembly.GetName().Name == "DailyRoutines.ModulesPublic"
+        DailyContextRegistration.IsModule(callback.Method.DeclaringType?.Assembly.GetName().Name)
         && callback.GetInvocationList().Length == 1;
 
     private Action<object>? ReplaceEdit(Delegate callback, DailyContextRole role)
     {
-        if (role is not (DailyContextRole.NpcVendor or DailyContextRole.Market)) return null;
+        if (role is not (DailyContextRole.NpcVendor or DailyContextRole.Market or DailyContextRole.RollCandidate)) return null;
         return context =>
         {
             if (expected == 0 || (uint)rawItem.GetValue(context)! != expected)
             { callback.DynamicInvoke(context); return; }
             observed = true;
+            var stage = "baseline";
+            var index = -1;
             try
             {
                 var baseline = (ReadOnlySeString[])originals.GetValue(context)!;
                 if (baseline.Length is <= 13 or > 256 || baseline[13].Data.Length > 32768)
                     throw new NotSupportedException("DR original description");
                 var isolated = createContext.Invoke([snapshot.GetValue(context), flags.GetValue(context), baseline.Clone()]);
+                stage = "callback";
                 callback.DynamicInvoke(isolated);
+                stage = "editors";
+                byte[]? pending = null, shop = null;
                 foreach (DictionaryEntry field in (IDictionary)editors.GetValue(isolated)!)
                 {
-                    if (Convert.ToInt32(field.Key) != 13) continue;
+                    index = Convert.ToInt32(field.Key);
+                    // Field() also creates editors for reads. Only edits affect the live tooltip.
+                    if (!(bool)modified.GetValue(field.Value)!) continue;
+                    stage = "field";
+                    if (index != 13 && !(index == 63 && hasShopInfo && role == DailyContextRole.NpcVendor))
+                        throw new NotSupportedException("DR extra field");
+                    if (index >= baseline.Length || baseline[index].Data.Length > 32768)
+                        throw new NotSupportedException("DR baseline length");
+                    stage = "build";
                     var generated = (ReadOnlySeString)buildText.Invoke(field.Value, null)!;
-                    if (generated.Data.Length > 32768) { Failed = true; continue; }
-                    if (DailyRoutineText.Extract(13, baseline[13].Data.ToArray(), generated.Data.ToArray()) is {Length:>0} extra)
-                        output.Add(extra);
-                    else if (!generated.Data.Span.SequenceEqual(baseline[13].Data.Span)) Failed = true;
+                    if (generated.Data.Length > 32768) throw new NotSupportedException("DR text length");
+                    stage = "prefix";
+                    var original = baseline[index].Data;
+                    if (generated.Data.Span.SequenceEqual(original.Span)) continue;
+                    // The reviewed NPC callback can clear the native shop field
+                    // while adding its own NPC information to Description.
+                    // This isolated clear contributes no extra text; keep the live
+                    // native field intact and validate every other edit normally.
+                    if (index == 63 && role == DailyContextRole.NpcVendor && generated.Data.IsEmpty) continue;
+                    var beforeBytes = original.ToArray();
+                    var afterBytes = generated.Data.ToArray();
+                    var extra = DailyRoutineText.Extract(index, beforeBytes, afterBytes);
+                    if (extra == null)
+                    {
+                        stage = "prefix:" + DailyRoutineText.DescribeShop(beforeBytes, afterBytes);
+                        throw new NotSupportedException("DR changed original text");
+                    }
+                    if (role == DailyContextRole.RollCandidate && !DailyRoutineText.IsRollListing(extra))
+                    {
+                        stage = "unrecognized roll listing";
+                        throw new NotSupportedException("DR roll content");
+                    }
+                    if (index == 63) shop = extra;
+                    else pending = extra;
                 }
+                // Commit only after every changed field passed validation.
+                if (pending != null) output.Add(pending);
+                if (shop != null && !shop.AsSpan().SequenceEqual(pending)) output.Add(shop);
             }
-            catch { Failed = true; }
+            catch (Exception error)
+            {
+                FailureStage = $"{role}/{stage}/{index}/{error.GetBaseException().GetType().Name}";
+                // Nothing from this handler has been published to TE. Let DR
+                // write to the real context once; other handlers stay independent.
+                Failed = true;
+                callback.DynamicInvoke(context);
+            }
         };
     }
 
@@ -121,8 +169,13 @@ internal sealed class DailyContextRelay
             if (expected == 0 || (uint)snapshotItem.GetValue(value)! != expected)
             { callback.DynamicInvoke(value); return; }
             observed = true;
-            try { if (dye(expected) is {Length:>0 and <=32768} bytes) output.Add(bytes); }
+            try
+            {
+                if (dye(expected) is {Length:>0 and <=32768} bytes) { output.Add(bytes); return; }
+            }
             catch { Failed = true; }
+            // No swatch for this item. DR also owns hiding its previous preview.
+            callback.DynamicInvoke(value);
         };
     }
 

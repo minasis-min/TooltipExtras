@@ -18,6 +18,7 @@ internal static class CompatibilityContract
         "property" => Property(type, member),
         "methods" => Methods(type, member, false),
         "body" => Methods(type, member, true),
+        "listener-release" => Methods(type, member, true, NormalizeListenerRelease),
         "daily-dispatch" => DailyDispatch(type, member),
         "operation" => Operation(type, member),
         "operation-overload" => OperationOverload(type, member),
@@ -37,12 +38,28 @@ internal static class CompatibilityContract
         var p = type.GetProperty(name, Flags) ?? throw new MissingMemberException(type.FullName, name);
         return MethodCompatibility.Member(p.PropertyType) + ":" + p.CanRead + ":" + p.CanWrite;
     }
-    static string Methods(Type type, string name, bool body)
+    static string Methods(Type type, string name, bool body, Func<string,string>? normalize = null)
     {
         var methods = (name==".ctor"?type.GetConstructors(Flags).Cast<MethodBase>():type.GetMethods(Flags).Where(m => m.Name == name).Cast<MethodBase>()).OrderBy(MethodCompatibility.Member, StringComparer.Ordinal).ToArray();
         if (methods.Length == 0) throw new MissingMethodException(type.FullName, name);
-        return string.Join(";", methods.Select(m => MethodCompatibility.Member(m) + (body ? ":" + MethodCompatibility.Fingerprint(m) : "")));
+        return string.Join(";", methods.Select(m => MethodCompatibility.Member(m) + (body ? ":" + MethodCompatibility.Fingerprint(m, normalize) : "")));
     }
+    // A null registration cannot own our proxy. Normalize only the early return
+    // for that case, preserving the exact mark, scheduler and removal paths.
+    internal static string NormalizeListenerRelease(string text)
+    {
+        const string host = "Dalamud.Game.Addon.Lifecycle.AddonLifecycle";
+        const string read = "|ldloc.0:|ldfld:" + host + "+<>c__DisplayClass18_0.listener:" + host + "EventListener";
+        const string guard = read + "|brtrue::12|ret:" + read + "|ldc.i4.1:";
+        var closure = Regex.Match(text, @"\+<>c__DisplayClass\d+_0(?=:False\|)");
+        if (closure.Success)
+            text = text.Replace(host + closure.Value, host + "+<>c__DisplayClass18_0", StringComparison.Ordinal);
+        if (!text.Contains(guard, StringComparison.Ordinal) ||
+            !text.Contains("|brfalse::34|", StringComparison.Ordinal)) return text;
+        return text.Replace(guard, read + "|ldc.i4.1:", StringComparison.Ordinal)
+            .Replace("|brfalse::34|", "|brfalse::30|", StringComparison.Ordinal);
+    }
+
     private static string DailyDispatch(Type type, string name)
     {
         var method = type.GetMethods(Flags).Single(m => m.Name == name);

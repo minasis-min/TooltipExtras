@@ -3,7 +3,7 @@
   "AssemblyVersion": "1.0.32.0",
   "Source": "MinasisUI local development source",
   "DalamudReference": "Dalamud-15.0.3.6",
-  "DllSHA256": "62347FC6380E08282BEBEDDC5941AD047DCD071C2A93D8B765B810A212339AB5",
+  "DllSHA256": "17683070428F3488CC2E3BFC3CBA8AD948FA7BD7C307F3A3BAD4AA5A2A6382DB",
   "SourceFiles": [
     {
       "Path": "Directory.Build.props",
@@ -207,7 +207,7 @@
     },
     {
       "Path": "src/MinasisUI/Workspace/WorkspaceUi.cs",
-      "SHA256": "2C8BD11BEBB5FD7B81D182A977927D2CF8E185A89DEE331B656E279525717057"
+      "SHA256": "51F0C19A8168B87F07BBFF5DD5C69FAB414DE78F8CE10D8F9C56C0A7FAEF829D"
     },
     {
       "Path": "src/MinasisUI/Workspace/WorkspaceWindow.cs",

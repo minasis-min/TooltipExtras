@@ -1555,7 +1555,7 @@
     "Group": "DailyRelayHost",
     "Assembly": "Dalamud",
     "Type": "Dalamud.Game.Addon.Lifecycle.AddonLifecycle",
-    "Kind": "body",
+    "Kind": "listener-release",
     "Member": "UnregisterListener",
     "Expected": "instance Dalamud.Game.Addon.Lifecycle.AddonLifecycle.UnregisterListener(Dalamud.Game.Addon.Lifecycle.AddonLifecycleEventListener):System.Void:6F3477DF98BB7DF2A2A27055643F57C3D1B5699E1A20033D1C149D96F5CC3738"
   },

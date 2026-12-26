@@ -4,17 +4,20 @@ using System.Text;
 
 namespace TooltipExtras;
 
-internal enum DailyContextRole { None, NpcVendor, Market, Dye }
+internal enum DailyContextRole { None, NpcVendor, Market, Dye, RollCandidate }
 
 internal static class DailyContextRegistration
 {
     private const BindingFlags DeclaredFields = BindingFlags.DeclaredOnly | BindingFlags.Public
         | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
+    internal static bool IsModule(string? name) =>
+        name is "DailyRoutines.ModulesPublic" or "DailyRoutines.Modules";
+
     internal static DailyContextRole Identify(MethodInfo method, Type parameter)
     {
         var owner = method.DeclaringType;
-        if (owner == null || owner.Assembly.GetName().Name != "DailyRoutines.ModulesPublic"
+        if (owner == null || !IsModule(owner.Assembly.GetName().Name)
             || owner.BaseType?.FullName != "DailyRoutines.Module.Abstractions.ModuleBase"
             || method.ReturnType != typeof(void) || method.IsGenericMethod
             || method.GetParameters() is not [{ ParameterType: var actual }] || actual != parameter
@@ -36,6 +39,9 @@ internal static class DailyContextRegistration
             "869CFB23747AE6008C9E4CEF7F60683DDF447CC236BAC83F24664B18CB569C26" or
             "21AA26D2B46CCEFB04C69A8365DA6A5ECF6688417B5BE6D767E870F629565B5D" => DailyContextRole.Market,
             "33725A351C8C1683D6DC008F3F9ED015F707FD4E3C68DD31A6B30026A4542B7F" => DailyContextRole.Dye,
+            // The dictionary structure alone does not establish the role.
+            // Require the localized roll listing on every actual edit as well.
+            "9AD247517AB3D2F277F866DF9412CB114A0E63F36E40D5400A20DF46958FD55B" => DailyContextRole.RollCandidate,
             _ => DailyContextRole.None
         };
     }

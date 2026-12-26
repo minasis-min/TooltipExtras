@@ -50,6 +50,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
     private bool stopped=true,busy,failed,hostChecked;
     private CompatibilityResult? legacyLayout;
     private long nextAttempt;
+    private WeakReference<object>? rejectedSource;
     private ulong item;
     private nint addon;
     private byte[]? content;
@@ -88,12 +89,18 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
     public void Refresh(IDalamudPluginInterface pi,bool enabled)
     {
         if(!enabled){if(relay!=null)Dispose();Clear();Status="無効";return;}
-        if(relay!=null){if(!relay.Active){Dispose();Status="元の登録解除を検出";}else return;}
-        if(failed||Environment.TickCount64<nextAttempt||!framework.IsInFrameworkUpdateThread)return;
+        if(relay!=null){if(!relay.Active){Dispose();Status="元の登録解除を検出";FeatureStatus="再接続待ち";}else return;}
+        if((failed && rejectedSource == null)||Environment.TickCount64<nextAttempt||!framework.IsInFrameworkUpdateThread)return;
         nextAttempt=Environment.TickCount64+1000;
+        object? candidate=null;
         try
         {
-            if(!pi.InstalledPlugins.Any(p=>p.InternalName=="DailyRoutines"&&p.IsLoaded)){Status="未ロード";return;}
+            if(!pi.InstalledPlugins.Any(p=>p.InternalName=="DailyRoutines"&&p.IsLoaded)){
+                if(rejectedSource!=null){rejectedSource=null;failed=false;}
+                FeatureStatus="未接続";
+                Status="未ロード";
+                return;
+            }
             Assembly? omen=null,modules=null,core=null;
             Type? Resolve(string assembly,string name)=>assembly switch {
                 "Dalamud"=>typeof(IDalamudPluginInterface).Assembly.GetType(name),
@@ -126,6 +133,11 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
                 &&(Modern(d)||d.Target.GetType().FullName=="OmenTools.OmenService.TooltipManager"&&d.Method.Name==CallbackName&&HasSourceProducer(d.Target))).ToArray();
             if(candidates.Length!=1){Status="元のイベント登録が一意になるまで待機";return;}
             var source=candidates[0];
+            if(rejectedSource != null && rejectedSource.TryGetTarget(out var previous) && ReferenceEquals(previous,source))
+                return;
+            candidate=source;
+            rejectedSource=null;
+            failed=false;
             original=(IAddonLifecycle.AddonEventDelegate)source.GetType().GetProperty("FunctionDelegate")!.GetValue(source)!;
             manager=original.Target!;
             callbacks=null;nonGearMacro=null;nonGearPattern=null;
@@ -145,9 +157,11 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
                 if(!modern.HasSource){Status="対象機能の登録待ち";return;}
                 var sourceConstructor=source.GetType().GetConstructors(Flags).Single();
                 var replacement=sourceConstructor.Invoke([AddonEvent.PreRequestedUpdate,AddonName,new IAddonLifecycle.AddonEventDelegate(InvokeContext)]);
-                contextRelay=modern;
-                stopped=false;
                 relay=new(set,source,replacement);
+                contextRelay=modern;
+                FeatureStatus="対象機能の捕捉待ち";
+                RefreshStatus="登録変更時に再判定";
+                stopped=false;
                 hostService=service;
                 Status="DRのコンテキスト方式に接続済み";
                 return;
@@ -223,7 +237,17 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
             hostService=service;
             Status="接続済み / 捕捉待ち";
         }
-        catch(Exception ex){stopped=true;failed=true;Clear();Status="DR分離停止: "+ex.GetBaseException().Message;}
+        catch(Exception ex)
+        {
+            stopped=failed=true;
+            Clear();
+            // Host incompatibility persists for the process. A replacement DR
+            // registration gets a fresh check, without rechecking a failed DLL every tick.
+            rejectedSource=candidate==null?null:new(candidate);
+            if(candidate!=null){manager=null;original=null;}
+            FeatureStatus="未接続 / 元表示を維持";
+            Status="DR分離停止: "+ex.GetBaseException().Message;
+        }
     }
     private DailyRoutineText.NonGearPattern? NonGearPattern()
     {
@@ -489,15 +513,20 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
         {
             var registrations = modern.Identity;
             var bytes = modern.Capture(key.Id, Exclusive(), () => { dispatched = true; source(type,args); }, out var updated);
-            FeatureStatus = modern.RegistrationStatus;
-            if (!updated) return;
+            FeatureStatus = modern.FailureStage is { } failure
+                ? modern.RegistrationStatus + " / " + failure : modern.RegistrationStatus;
+            if (!updated)
+            {
+                if (capturedRegistrations!=null && !Equals(capturedRegistrations,modern.Identity)) Clear();
+                return;
+            }
             Clear();
             Calls++;
-            if (modern.Failed) OutputFailures++;
+            if (modern.Failed) { OutputFailures++; Status="DRの一部を元表示に戻しました"; }
             if (bytes != null && context() == key && Equals(registrations, modern.Identity))
             {
                 Publish(key.Id,key.Addon,detailKind(),registrations,bytes,true);
-                Status="DRの追加情報をTEへ分離済み";
+                if (!modern.Failed) Status="DRの追加情報をTEへ分離済み";
             }
         }
         catch (Exception ex)
@@ -575,5 +604,5 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
         }
         if(framework.IsInFrameworkUpdateThread)Detach();else _=framework.RunOnFrameworkThread(Detach);
     }
-    public void Reconnect(){Dispose();blockedFields.Clear();failed=false;OutputFailures=0;nextAttempt=0;}
+    public void Reconnect(){Dispose();blockedFields.Clear();rejectedSource=null;failed=false;OutputFailures=0;nextAttempt=0;}
 }
