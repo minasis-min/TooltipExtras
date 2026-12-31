@@ -30,11 +30,11 @@ internal sealed class DailyContextRelay
     {
         var type = adapter.GetType();
         var assembly = type.Assembly;
-        var context = assembly.GetType("OmenTools.OmenService.Contexts.ItemTooltipContext", true)!;
-        var snapshotType = assembly.GetType("OmenTools.OmenService.Contexts.ItemTooltipSnapshot", true)!;
-        var fieldType = assembly.GetType("OmenTools.OmenService.TooltipItemField", true)!;
-        var groupType = assembly.GetType("OmenTools.OmenService.TooltipItemGroupFlags", true)!;
-        var editorType = assembly.GetType("OmenTools.OmenService.Core.TooltipFieldEditor", true)!;
+        var context = assembly.GetType(DailyContextRegistration.NameForAdapter(type, "OmenTools.OmenService.Contexts.ItemTooltipContext"), true)!;
+        var snapshotType = assembly.GetType(DailyContextRegistration.NameForAdapter(type, "OmenTools.OmenService.Contexts.ItemTooltipSnapshot"), true)!;
+        var fieldType = assembly.GetType(DailyContextRegistration.NameForAdapter(type, "OmenTools.OmenService.TooltipItemField"), true)!;
+        var groupType = assembly.GetType(DailyContextRegistration.NameForAdapter(type, "OmenTools.OmenService.TooltipItemGroupFlags"), true)!;
+        var editorType = assembly.GetType(DailyContextRegistration.NameForAdapter(type, "OmenTools.OmenService.Core.TooltipFieldEditor"), true)!;
         if (Convert.ToInt32(Enum.Parse(fieldType, "Description")) != 13)
             throw new NotSupportedException("DR description field");
         hasShopInfo = Enum.GetName(fieldType, Enum.ToObject(fieldType, 63)) == "ShopInfo";
@@ -197,7 +197,7 @@ internal sealed class DailyContextRelay
             this.replace = replace;
             handler = typeof(Action<>).MakeGenericType(parameter);
             var type = owner.GetType();
-            if (!type.IsGenericType || type.GetGenericTypeDefinition().FullName != "OmenTools.OmenService.Core.TooltipHandlerRegistry`1"
+            if (!type.IsGenericType || DailyContextRegistration.CanonicalName(type.GetGenericTypeDefinition().FullName ?? "") != "OmenTools.OmenService.Core.TooltipHandlerRegistry`1"
                 || type.GenericTypeArguments[0] != handler)
                 throw new NotSupportedException("DR registry type");
             gate = (Lock)type.GetField("gate", Flags)!.GetValue(owner)!;

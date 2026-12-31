@@ -438,4 +438,5 @@
   <data name="InterfaceAndLanguage" xml:space="preserve">
     <value>Interface and language</value>
   </data>
+  <data name="SettingsRecoveryFilesRemain" xml:space="preserve"><value>The settings file is missing, but recovery files (.bak / .tmp) remain. Saving is disabled. Disable the plugin before checking the recovery files.</value></data>
 </root>

@@ -14,6 +14,32 @@ internal static class DailyContextRegistration
     internal static bool IsModule(string? name) =>
         name is "DailyRoutines.ModulesPublic" or "DailyRoutines.Modules";
 
+    internal const string LegacyAdapter = "OmenTools.OmenService.Adapters.ItemTooltipAdapter";
+    internal const string MovedAdapter = "OmenTools.Tooltip.Adapters.ItemTooltipAdapter";
+    internal static bool IsAdapter(string? name) => name is LegacyAdapter or MovedAdapter;
+
+    // Normalize only the reviewed namespace move, not method bodies or signatures.
+    internal static string MovedName(string name) => name
+        .Replace("OmenTools.OmenService.Adapters.", "OmenTools.Tooltip.Adapters.", StringComparison.Ordinal)
+        .Replace("OmenTools.OmenService.Contexts.", "OmenTools.Tooltip.Contexts.", StringComparison.Ordinal)
+        .Replace("OmenTools.OmenService.Core.", "OmenTools.Tooltip.Core.", StringComparison.Ordinal)
+        .Replace("OmenTools.OmenService.TooltipItemField", "OmenTools.Tooltip.Enums.TooltipItemField", StringComparison.Ordinal)
+        .Replace("OmenTools.OmenService.TooltipItemGroupFlags", "OmenTools.Tooltip.Enums.TooltipItemGroupFlags", StringComparison.Ordinal);
+
+    internal static string CanonicalName(string name) => name
+        .Replace("OmenTools.Tooltip.Adapters.", "OmenTools.OmenService.Adapters.", StringComparison.Ordinal)
+        .Replace("OmenTools.Tooltip.Contexts.", "OmenTools.OmenService.Contexts.", StringComparison.Ordinal)
+        .Replace("OmenTools.Tooltip.Core.", "OmenTools.OmenService.Core.", StringComparison.Ordinal)
+        .Replace("OmenTools.Tooltip.Enums.TooltipItemField", "OmenTools.OmenService.TooltipItemField", StringComparison.Ordinal)
+        .Replace("OmenTools.Tooltip.Enums.TooltipItemGroupFlags", "OmenTools.OmenService.TooltipItemGroupFlags", StringComparison.Ordinal);
+
+    internal static string NameForAdapter(Type adapter, string legacy) => adapter.FullName switch
+    {
+        LegacyAdapter => legacy,
+        MovedAdapter => MovedName(legacy),
+        _ => throw new NotSupportedException("DR item adapter family")
+    };
+
     internal static DailyContextRole Identify(MethodInfo method, Type parameter)
     {
         var owner = method.DeclaringType;
@@ -22,7 +48,7 @@ internal static class DailyContextRegistration
             || method.ReturnType != typeof(void) || method.IsGenericMethod
             || method.GetParameters() is not [{ ParameterType: var actual }] || actual != parameter
             || parameter.Assembly.GetName().Name != "OmenTools"
-            || parameter.FullName is not ("OmenTools.OmenService.Contexts.ItemTooltipContext"
+            || CanonicalName(parameter.FullName ?? "") is not ("OmenTools.OmenService.Contexts.ItemTooltipContext"
                 or "OmenTools.OmenService.Contexts.ItemTooltipSnapshot"))
             return DailyContextRole.None;
 

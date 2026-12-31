@@ -438,4 +438,5 @@
   <data name="InterfaceAndLanguage" xml:space="preserve">
     <value>UI・言語</value>
   </data>
+  <data name="SettingsRecoveryFilesRemain" xml:space="preserve"><value>設定ファイルが見つからず復旧用ファイル（.bak / .tmp）が残っています。保存を停止しました。プラグインを無効化し、復旧用ファイルを確認してください。</value></data>
 </root>

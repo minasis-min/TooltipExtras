@@ -175,7 +175,7 @@ public sealed unsafe partial class Plugin
     private void DrawSettingsContent()=>settingsWorkspace.PageScrollPane("settings-content",settingsScroll);
     private string? SettingsSaveFailure()
     {
-        if (!store.CanSave) return store.Message;
+        if (!store.CanSave) return store.RecoveryBlocked ? PluginText.Get("SettingsRecoveryFilesRemain") : store.Message;
         if (settingsWorkspace.Persistence.SavePhase == UiSavePhase.Failed)
             return settingsWorkspace.Persistence.SaveError ?? autosave.Status;
         return autosave.Status.Contains("失敗", StringComparison.Ordinal) ? autosave.Status : null;

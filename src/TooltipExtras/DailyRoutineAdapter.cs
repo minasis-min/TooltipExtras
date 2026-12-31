@@ -50,6 +50,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
     private bool stopped=true,busy,failed,hostChecked;
     private CompatibilityResult? legacyLayout;
     private long nextAttempt;
+    private int discoveryDelay;
     private WeakReference<object>? rejectedSource;
     private ulong item;
     private nint addon;
@@ -85,7 +86,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
         :this(lifecycle,framework,allowed,context,TooltipKind.Item,()=>0){}
     public DailyRoutineAdapter(IAddonLifecycle lifecycle,IFramework framework,Func<bool> allowed,Func<(ulong,nint)> context,TooltipKind kind,Func<int> detailKind)
     {this.lifecycle=lifecycle;this.framework=framework;this.allowed=allowed;this.context=context;action=kind==TooltipKind.Action;this.detailKind=detailKind;}
-    private static object Field(object owner,string name)=>owner.GetType().GetField(name,Flags)!.GetValue(owner)!;
+    private static object Field(object owner,string name)=>owner.GetType().GetField(name,Flags)?.GetValue(owner) ?? throw new NotSupportedException("DR lifecycle field: "+name);
     public void Refresh(IDalamudPluginInterface pi,bool enabled)
     {
         if(!enabled){if(relay!=null)Dispose();Clear();Status="無効";return;}
@@ -93,9 +94,13 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
         if((failed && rejectedSource == null)||Environment.TickCount64<nextAttempt||!framework.IsInFrameworkUpdateThread)return;
         nextAttempt=Environment.TickCount64+1000;
         object? candidate=null;
+        var discovering=true;
         try
         {
-            if(!pi.InstalledPlugins.Any(p=>p.InternalName=="DailyRoutines"&&p.IsLoaded)){
+            var loaded=pi.InstalledPlugins.Any(p=>p.InternalName=="DailyRoutines"&&p.IsLoaded);
+            discovering=false;
+            discoveryDelay=0;
+            if(!loaded){
                 if(rejectedSource!=null){rejectedSource=null;failed=false;}
                 FeatureStatus="未接続";
                 Status="未ロード";
@@ -125,7 +130,7 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
             var events=(IDictionary)service.GetType().GetProperty("EventListeners",Flags)!.GetValue(service)!;
             if(events[AddonEvent.PreRequestedUpdate] is not IDictionary names||names[AddonName] is not IEnumerable set)
             {Status="元のイベント登録待ち";return;}
-            bool Modern(Delegate d)=>!action&&d.Target?.GetType().FullName=="OmenTools.OmenService.Adapters.ItemTooltipAdapter"
+            bool Modern(Delegate d)=>!action&&DailyContextRegistration.IsAdapter(d.Target?.GetType().FullName)
                 &&d.Method.Name=="OnPreRequestedUpdate";
             var candidates=set.Cast<object>().Where(entry=>entry.GetType().GetProperty("IsRequestedToClear",Flags)!.GetValue(entry) is false
                 &&entry.GetType().GetProperty("FunctionDelegate")!.GetValue(entry) is Delegate d
@@ -144,12 +149,12 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
             omen=manager.GetType().Assembly;
             if(Modern(original))
             {
-                var contract=CompatibilityContract.Check(contracts,"DailyContextItem",Resolve);
+                var contract=CompatibilityContract.CheckDailyContext(contracts,"DailyContextItem",Resolve,manager.GetType());
                 if(!contract.Allowed)
                 {
                     // 2.3.2 restores the original arrays after native dispatch.
                     // Verify one complete profile, not a mix of old and new members.
-                    var restoreFrameContract=CompatibilityContract.Check(contracts,"DailyContextItemRestoreFrame",Resolve);
+                    var restoreFrameContract=CompatibilityContract.CheckDailyContext(contracts,"DailyContextItemRestoreFrame",Resolve,manager.GetType());
                     if(!restoreFrameContract.Allowed)
                         throw new NotSupportedException(contract.Reason+" / "+restoreFrameContract.Reason);
                 }
@@ -236,6 +241,15 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
             blockedFields.Clear();
             hostService=service;
             Status="接続済み / 捕捉待ち";
+        }
+        catch(InvalidOperationException ex) when (discovering && ex is not ObjectDisposedException)
+        {
+            // Enumeration may race plugin loading. No listener has been touched.
+            discoveryDelay=discoveryDelay switch { 0=>5000, 5000=>15000, _=>60000 };
+            nextAttempt=Environment.TickCount64+discoveryDelay;
+            Status=$"DR登録一覧の取得を再試行 / {discoveryDelay/1000}秒後";
+            FeatureStatus="未接続 / 元表示を維持";
+            return;
         }
         catch(Exception ex)
         {
@@ -604,5 +618,5 @@ internal sealed unsafe class DailyRoutineAdapter : IDisposable
         }
         if(framework.IsInFrameworkUpdateThread)Detach();else _=framework.RunOnFrameworkThread(Detach);
     }
-    public void Reconnect(){Dispose();blockedFields.Clear();rejectedSource=null;failed=false;OutputFailures=0;nextAttempt=0;}
+    public void Reconnect(){Dispose();blockedFields.Clear();rejectedSource=null;failed=false;OutputFailures=0;discoveryDelay=0;nextAttempt=0;}
 }

@@ -18,6 +18,7 @@ internal static class CompatibilityContract
         "property" => Property(type, member),
         "methods" => Methods(type, member, false),
         "body" => Methods(type, member, true),
+        "daily-context-body" => DailyContextRegistration.CanonicalName(Methods(type, member, true, DailyContextRegistration.CanonicalName)),
         "listener-release" => Methods(type, member, true, NormalizeListenerRelease),
         "daily-dispatch" => DailyDispatch(type, member),
         "operation" => Operation(type, member),
@@ -136,6 +137,24 @@ internal static class CompatibilityContract
         }
         return CompatibilityResult.Success;
     }
+    internal static CompatibilityResult CheckDailyContext(IEnumerable<CompatibilityEntry> entries, string group,
+        Func<string, string, Type?> resolve, Type adapter)
+    {
+        if (!DailyContextRegistration.IsAdapter(adapter.FullName)
+            || adapter.Assembly.GetName().Name != "OmenTools")
+            return new(false, "DR item adapter family unavailable");
+        if (adapter.FullName == DailyContextRegistration.LegacyAdapter)
+            return Check(entries, group, resolve);
+        // One complete known profile in the moved namespace. Never mix families.
+        var selected = entries.Where(e => e.Group == group).ToArray();
+        if (selected.Length == 0 || selected.Any(e => e.Assembly != "OmenTools" || e.Kind != "body"
+            || DailyContextRegistration.MovedName(e.Type) == e.Type))
+            return new(false, "DR context profile unavailable");
+        return Check(selected.Select(e => e with {
+            Type = DailyContextRegistration.MovedName(e.Type), Kind = "daily-context-body"
+        }), group, resolve);
+    }
+
     public static Type? ResolveType(string assembly, string type, Assembly? exactHost, IEnumerable<Assembly> candidates)
     {
         if (exactHost != null) return exactHost.GetType(type, false);

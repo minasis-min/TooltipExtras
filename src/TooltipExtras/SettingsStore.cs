@@ -11,6 +11,7 @@ internal sealed class SettingsStore
     public bool CanSave { get; private set; } = true;
     private readonly string legacyPath;
     public bool NeedsMigration { get; private set; }
+    internal bool RecoveryBlocked { get; private set; }
     public SettingsStore(string configDirectory, string assemblyDirectory)
     {
         if (!System.IO.Path.IsPathFullyQualified(configDirectory)) throw new IOException("設定フォルダの絶対パスが必要です。");
@@ -21,16 +22,53 @@ internal sealed class SettingsStore
     public Settings Load()
     {
         NeedsMigration = false;
-        var input = File.Exists(Path) ? Path : File.Exists(legacyPath) ? legacyPath : null;
-        if (input == null) return new();
         try
         {
-            var value = JsonSerializer.Deserialize<Settings>(File.ReadAllText(input)) ?? throw new IOException("空の設定");
+            var input = Path;
+            var json = ReadExisting(input);
+            if (json == null)
+            {
+                RequireNoRecovery(input);
+                input = legacyPath;
+                json = ReadExisting(input);
+                if (json == null) { RequireNoRecovery(input); return new(); }
+            }
+            var value = JsonSerializer.Deserialize<Settings>(json) ?? throw new IOException("空の設定");
             if (value.Version != 1) throw new IOException("未対応の設定バージョン");
             value.Normalize(); NeedsMigration = input != Path; Message = NeedsMigration ? "旧設定を読み込みました。標準設定フォルダへ保存します。" : "設定読み込み済み"; return value;
         }
-        catch (Exception ex) { CanSave = false; Message = "設定読み込み失敗。上書きを停止: " + ex.Message; return new(); }
+        catch (Exception ex) { CanSave = false; RecoveryBlocked = ex is SettingsRecoveryException; Message = "設定読み込み失敗。上書きを停止: " + ex.Message; return new(); }
     }
+    // Only confirmed absence allows fallback; access errors must not act like a clean first start.
+    private static string? ReadExisting(string file)
+    {
+        try { return File.ReadAllText(file); }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
+    }
+    private static bool EntryExists(string file)
+    {
+        try { _ = File.GetAttributes(file); return true; }
+        catch (FileNotFoundException) { return false; }
+        catch (DirectoryNotFoundException) { return false; }
+    }
+    private static void RequireNoRecovery(string file)
+    {
+        if (EntryExists(file + ".bak") || EntryExists(file + ".tmp")) throw new SettingsRecoveryException();
+        // Interrupted TE saves own uniquely named settings-{guid}.tmp files.
+        try
+        {
+            foreach (var entry in Directory.EnumerateFileSystemEntries(System.IO.Path.GetDirectoryName(file)!, "settings-*.tmp"))
+            {
+                var name = System.IO.Path.GetFileName(entry);
+                if (name.Length == 45 && name.StartsWith("settings-", StringComparison.OrdinalIgnoreCase)
+                    && name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
+                    && Guid.TryParseExact(name.AsSpan(9, 32), "N", out _)) throw new SettingsRecoveryException();
+            }
+        }
+        catch (DirectoryNotFoundException) { }
+    }
+    private sealed class SettingsRecoveryException() : IOException("設定ファイルが見つからず復旧用ファイルが残っています。無効化後に復旧用ファイルを確認してください。") { }
     public string Save(string json, bool diagnostic = false)
     {
         // Called only on a worker thread. The game draw/lifecycle callbacks do no I/O.

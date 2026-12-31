@@ -52,6 +52,21 @@ internal static class DailyRoutineChecks
         check(DailyContextRegistration.IsModule("DailyRoutines.ModulesPublic") &&
             DailyContextRegistration.IsModule("DailyRoutines.Modules") &&
             !DailyContextRegistration.IsModule("DailyRoutines.ModulesOther"),"DR: 配布元2種類のみを許可");
+        check(DailyContextRegistration.IsAdapter(DailyContextRegistration.LegacyAdapter)
+            && DailyContextRegistration.IsAdapter(DailyContextRegistration.MovedAdapter)
+            && !DailyContextRegistration.IsAdapter("Unknown.ItemTooltipAdapter"), "DR: only two reviewed adapter families");
+        foreach (var oldName in new[] {"OmenTools.OmenService.Adapters.ItemTooltipAdapter",
+            "OmenTools.OmenService.Contexts.ItemTooltipContext","OmenTools.OmenService.Core.TooltipHandlerRegistry",
+            "OmenTools.OmenService.TooltipItemField","OmenTools.OmenService.TooltipItemGroupFlags"})
+            check(DailyContextRegistration.CanonicalName(DailyContextRegistration.MovedName(oldName)) == oldName,
+                "DR: exact reversible namespace alias "+oldName);
+        var movedBody="OmenTools.Tooltip.Contexts.ItemTooltipContext|get_Editors|ldc.i4.1";
+        var legacyBody="OmenTools.OmenService.Contexts.ItemTooltipContext|get_Editors|ldc.i4.1";
+        check(DailyContextRegistration.CanonicalName(movedBody)==legacyBody, "DR: namespace-only IL equality");
+        check(DailyContextRegistration.CanonicalName(movedBody.Replace("ldc.i4.1","ldc.i4.0"))!=legacyBody,
+            "DR: changed actual operation remains significant");
+        check(DailyContextRegistration.CanonicalName("Unknown.ItemTooltipContext")=="Unknown.ItemTooltipContext",
+            "DR: unknown namespace not normalized");
         var manual=B("軍用レーションマニュアル");
         var sale=B("[NPC販売]\n対人戦績x3000");
         check(DailyRoutineText.Extract(13,manual,[..manual,10,10,..sale])!.AsSpan().SequenceEqual(sale),

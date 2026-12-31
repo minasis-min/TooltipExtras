@@ -184,6 +184,44 @@ var corruptLegacy = new SettingsStore(System.IO.Path.Combine(testRoot, "other-co
 File.WriteAllText(legacyFile, "invalid legacy");
 corruptLegacy.Load(); corruptLegacy.Save("{}");
 Check(!corruptLegacy.CanSave && !File.Exists(corruptLegacy.Path), "旧設定の読み込み失敗時も移行先へ上書きしない");
+// Missing primary settings must not trigger migration/defaults over newer recovery data.
+var recoveryLegacyDirectory=System.IO.Path.Combine(testRoot,"recovery-legacy");
+var recoveryLegacyData=System.IO.Path.Combine(recoveryLegacyDirectory,"data");
+Directory.CreateDirectory(recoveryLegacyData);
+var recoveryLegacyPath=System.IO.Path.Combine(recoveryLegacyData,"settings.json");
+File.WriteAllText(recoveryLegacyPath,"{\"Version\":1,\"FontSize\":22}");
+foreach(var name in new[]{"settings.json.bak","settings.json.tmp","settings-"+Guid.NewGuid().ToString("N")+".tmp"})
+{
+    var destination=System.IO.Path.Combine(testRoot,"recovery-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(destination);
+    var recovery=System.IO.Path.Combine(destination,name);
+    File.WriteAllText(recovery,"{\"Version\":1,\"FontSize\":33}");
+    var before=File.ReadAllBytes(recovery);
+    var recovering=new SettingsStore(destination,recoveryLegacyDirectory);
+    recovering.Load();
+    Check(!recovering.CanSave&&!recovering.NeedsMigration,"Recovery file blocks default and older legacy migration: "+name);
+    recovering.Save("{}");
+    Check(!File.Exists(recovering.Path)&&before.SequenceEqual(File.ReadAllBytes(recovery)),"Recovery data remains untouched: "+name);
+    Check(recovering.Save("{}",true).StartsWith("診断保存:"),"Diagnostics remain available with settings protected");
+}
+var recoveryDir=System.IO.Path.Combine(testRoot,"recovery-invalid-primary");
+Directory.CreateDirectory(System.IO.Path.Combine(recoveryDir,"settings.json"));
+var invalidPrimary=new SettingsStore(recoveryDir,recoveryLegacyDirectory);
+invalidPrimary.Load();
+Check(!invalidPrimary.CanSave&&!invalidPrimary.NeedsMigration,"Directory at primary path blocks fallback");
+var recoveryMissingLegacy=System.IO.Path.Combine(testRoot,"recovery-missing-legacy");
+Directory.CreateDirectory(System.IO.Path.Combine(recoveryMissingLegacy,"data"));
+var legacyBackup=System.IO.Path.Combine(recoveryMissingLegacy,"data","settings.json.bak");
+File.WriteAllText(legacyBackup,"{\"Version\":1}");
+var orphanLegacy=new SettingsStore(System.IO.Path.Combine(testRoot,"missing-primary-legacy-backup"),recoveryMissingLegacy);
+orphanLegacy.Load();
+Check(!orphanLegacy.CanSave&&!orphanLegacy.NeedsMigration,"Legacy recovery file blocks default first launch");
+var newConfig=System.IO.Path.Combine(testRoot,"genuine-new-config");
+Directory.CreateDirectory(newConfig);
+File.WriteAllText(System.IO.Path.Combine(newConfig,"settings-unrelated.tmp"),"unrelated");
+var newSettingsStore=new SettingsStore(newConfig,System.IO.Path.Combine(testRoot,"genuine-new-legacy"));
+var newSettings=newSettingsStore.Load();
+Check(newSettingsStore.CanSave&&!newSettingsStore.NeedsMigration&&newSettingsStore.Save(System.Text.Json.JsonSerializer.Serialize(newSettings)).StartsWith("保存しました"),"Genuine first launch ignores unrelated temporary file");
 var failedDirectory=System.IO.Path.Combine(testRoot,"failed-save");
 var failedStore=new SettingsStore(failedDirectory,legacyDirectory);
 failedStore.Save("{\"Version\":1}");
